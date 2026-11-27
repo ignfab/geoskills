@@ -27,18 +27,24 @@ and, if needed, DescribeFeatureType. Do not assume example BD TOPO/ADMIN EXPRESS
 names or SQL field names remain current. Retrieve the selected municipality first using
 its discovered ID field and properly quoted string identifier.
 
-Derive its bounding box from the actual boundary and request the buildings with
-`ogr2ogr -progress -spat xmin ymin xmax ymax -spat_srs <boundary-CRS> ...` using discovered
+Derive its bounding box from the actual boundary, transformed into the building layer's
+CRS shown by `ogrinfo -so`, and request the buildings with
+`ogr2ogr -progress -spat xmin ymin xmax ymax -spat_srs <layer-CRS> ...` using discovered
 types and supported output drivers. Keep the full polygons: **no `-clipsrc`**, `-clipdst`
 or geometry intersection in the download. The profile helper performs the exact clip.
 Never download a national building layer for a single municipality.
 
 Verify service count and unique exported IDs for the **same spatial/attribute filter**;
 use WFS `resultType=hits` and the completeness guidance in `geopf-wfs-download` when
-available. An exported bounding-box extract can contain objects later excluded by the
-exact municipal boundary. Do not compare those different populations as though they
-should have equal counts. Unstable counts, failed pages or `-limit` imply a partial or
-unknown inventory. Record the evidence instead of labelling a successful command complete.
+available. Count the `-spat` box with `INTERSECTS` on that box, not with `BBOX`, which
+compares envelopes and can exceed a correct extract by a few objects at its edge. Use the
+layer CRS for both the box and the SRID of the count: a box given in another CRS is
+transformed separately by GDAL and by the server, and can differ by an object at its
+edge. An
+exported bounding-box extract can contain objects later excluded by the exact municipal
+boundary. Do not compare those different populations as though they should have equal
+counts. Unstable counts, failed pages or `-limit` imply a partial or unknown inventory.
+Record the evidence instead of labelling a successful command complete.
 
 Use dated deliveries (`geopf-file-download`) when an exact historical edition is needed;
 do not relabel current WFS data as a historical edition. Record differing boundary and

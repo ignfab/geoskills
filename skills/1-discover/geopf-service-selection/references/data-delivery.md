@@ -60,9 +60,11 @@ Discovery URL:
 Choose WFS for bounded queries that return vector geometry and attributes.
 Read `DescribeFeatureType` before filtering fields, then use `GetFeature` with a
 spatial or attribute filter. A `resultType=hits` request can provide a count to compare
-with downloaded features. Page complete extracts; use a limit only for an explicit
-sample. A small response is not proof of completeness. Hand off to `geopf-wfs-download`;
-use `geoserver-cql-filter` for GeoServer ECQL filters where supported.
+with downloaded features when it selects what the download keeps: `INTERSECTS` for a
+box, since a `BBOX` count compares envelopes and can be a few objects higher. Page
+complete extracts; use a limit only for an explicit sample. A small response is not
+proof of completeness. Hand off to `geopf-wfs-download`; use `geoserver-cql-filter` for
+GeoServer ECQL filters where supported.
 
 ## Ready-made files: download API
 

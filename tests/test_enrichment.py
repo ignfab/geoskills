@@ -5,6 +5,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -15,8 +17,10 @@ import unittest
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from skill_examples import read_example, run_example, skill_dir
+from test_workflows import GDALCase
 
 DATA = Path(__file__).resolve().parent / "data"
+COMPLETENESS = "geopf-wfs-download/references/completeness.md"
 
 def helper(skill, filename):
     path = skill_dir(skill) / "scripts" / filename
@@ -97,6 +101,75 @@ class ExportCompletenessTests(unittest.TestCase):
                                  "--hits-after", str(self.after)], text=True, capture_output=True)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("count_mismatch", json.loads(result.stdout)["issues"])
+
+
+class BoxExportCountTests(GDALCase):
+    """The documented count of a box export selects exactly what `ogr2ogr -spat` writes.
+
+    The server's BBOX compares envelopes, whereas -spat also tests each geometry on the
+    client: on 2026-11-27 a BBOX count of the WFS-01 box gave 201 buildings for 198 written.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        if importlib.util.find_spec("shapely") is None:
+            raise unittest.SkipTest("Install tests/requirements-geospatial.txt for the box count test")
+        super().setUpClass()
+
+    def test_documented_count_equals_the_spat_export(self):
+        from shapely import wkt
+        from shapely.geometry import Polygon, box, mapping
+
+        code = read_example(COMPLETENESS, "## Count a box export", language="bash")
+        shown = subprocess.run(["bash", "-eu", "-c", code + '\nprintf "%s\\n" "$XMIN $YMIN $XMAX $YMAX" "$CQL"'],
+                               capture_output=True, text=True, timeout=30)
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        extent, cql = shown.stdout.splitlines()
+        x0, y0, x1, y1 = map(float, extent.split())
+        self.assertTrue(-6 < x0 < x1 < 10 and 41 < y0 < y1 < 52, "a longitude/latitude box, longitude first")
+        match = re.fullmatch(r"INTERSECTS\(\w+, SRID=4326;(POLYGON\(\(.+\)\))\)", cql)
+        self.assertIsNotNone(match, f"count the box with INTERSECTS on an EPSG:4326 polygon: {cql}")
+        area = wkt.loads(match.group(1))
+        self.assertTrue(area.equals(box(x0, y0, x1, y1)), "the counted polygon is the -spat box")
+
+        # An outline inside, one crossing the edge, one outside, and one whose envelope
+        # reaches the box although the outline stays outside, as for 3 buildings of WFS-01.
+        w, h = x1 - x0, y1 - y0
+        shapes = {
+            "inside": box(x0 + .4 * w, y0 + .4 * h, x0 + .6 * w, y0 + .6 * h),
+            "crossing": box(x0 - .1 * w, y0 + .4 * h, x0 + .1 * w, y0 + .6 * h),
+            "envelope_only": Polygon([(x1 - .2 * w, y0 - .3 * h), (x1 + .3 * w, y0 - .3 * h),
+                                      (x1 + .3 * w, y0 + .2 * h)]),
+            "outside": box(x1 + .5 * w, y1 + .5 * h, x1 + .7 * w, y1 + .7 * h),
+        }
+        source = self.output / "buildings.geojson"
+        source.write_text(json.dumps({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {"cleabs": name}, "geometry": mapping(shape)}
+            for name, shape in shapes.items()]}), encoding="utf-8")
+        # Run the documented export block on the same variables, with the fixture as source.
+        exporting = read_example(COMPLETENESS, "## Count a box export", language="bash", example=1)
+        self.assertIn('"WFS:$WFS_URL" "$TYPE_NAME"', exporting)
+        exporting = exporting.replace('"WFS:$WFS_URL" "$TYPE_NAME"', shlex.quote(str(source)))
+        exported = subprocess.run(["bash", "-eu", "-c", code + "\n" + exporting], capture_output=True,
+                                  text=True, env=self.env, cwd=self.output, timeout=60)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
+        export = self.output / "extract.gpkg"
+        with sqlite3.connect(export) as db:
+            written = {row[0] for row in db.execute("SELECT cleabs FROM features")}
+        counted = {name for name, shape in shapes.items() if shape.intersects(area)}
+        envelopes = {name for name, shape in shapes.items() if box(*shape.bounds).intersects(area)}
+        self.assertEqual(written, {"inside", "crossing"})
+        self.assertEqual(counted, written)
+        self.assertEqual(envelopes - written, {"envelope_only"}, "a BBOX count exceeds the export")
+
+        # The strict helper accepts the documented count and rejects the envelope count.
+        before, after = self.output / "before.xml", self.output / "after.xml"
+        for expected, status in ((len(counted), "consistent"), (len(envelopes), "unverified")):
+            for path in (before, after):
+                path.write_text('<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" '
+                                f'numberMatched="{expected}"/>')
+            result = EXPORT.check_export(export, "features", "cleabs", before, after)
+            self.assertEqual(result["status"], status, result)
 
 
 class GeocodingPolicyTests(unittest.TestCase):

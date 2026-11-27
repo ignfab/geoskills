@@ -230,3 +230,34 @@ class LiveWFSSemanticsTests(GDALCase):
         self.assertEqual(set(frame.code_insee), {"94067", "94080", "94033"})
         self.assertIsNotNone(frame.crs)
         self.assertTrue(frame.geometry.is_valid.all())
+
+    def test_documented_box_count_equals_the_spat_export(self):
+        # On 2026-11-27 the WFS-01 box gave 201 buildings with BBOX, which compares envelopes,
+        # 198 with the documented INTERSECTS, and ogr2ogr -spat wrote 198.
+        reference, layer = "geopf-wfs-download/references/completeness.md", "BDTOPO_V3:batiment"
+        schema = ET.fromstring(request("/wfs/ows", service="WFS", version="2.0.0",
+                                       request="DescribeFeatureType", typeNames=layer))
+        discovered = [e.get("name") for e in schema.iter("{http://www.w3.org/2001/XMLSchema}element")
+                      if (e.get("type") or "").startswith("gml:")]
+        box, export = (read_example(reference, "## Count a box export", language="bash", example=n)
+                       for n in (0, 1))
+        hits = read_example(reference, "## Count before and after", language="bash")
+
+        def bash(code, timeout=70, **env):
+            result = subprocess.run(["bash", "-eu", "-c", code], cwd=self.output,
+                                    env=dict(self.env, WFS_URL=WFS, TYPE_NAME=layer, **env),
+                                    capture_output=True, text=True, timeout=timeout)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        geometry, extent = bash(box + 'printf "%s\\n" "$GEOMETRY" "$XMIN,$YMIN,$XMAX,$YMAX"').split()
+        self.assertEqual(discovered, [geometry], "the documented geometry property is the served one")
+        bash(box + hits)
+        bash(box + export, timeout=180, GDAL_HTTP_TIMEOUT="45")
+        bash(box + hits.replace("hits-before.xml", "hits-after.xml"))
+        result = EXPORT.check_export(self.output / "extract.gpkg", "features", "cleabs",
+                                     self.output / "hits-before.xml", self.output / "hits-after.xml")
+        self.assertEqual(result["status"], "consistent", result)
+        self.assertTrue(0 < result["count"] < 5000, result)
+        bash(hits.replace("hits-before.xml", "bbox.xml"), CQL=f"BBOX({geometry},{extent},'CRS:84')")
+        self.assertGreaterEqual(EXPORT.matched(self.output / "bbox.xml"), result["count"])

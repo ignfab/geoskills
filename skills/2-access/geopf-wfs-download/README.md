@@ -39,6 +39,9 @@ WFS counts and source IDs.
 - Optionally, a JSON completeness report from `check_export.py`: status `consistent` or
   `unverified`, with issues such as missing or duplicate source IDs, a changed or unknown
   expected count, or a count mismatch. Equal counts alone do not prove completeness.
+  The expected count of a box export comes from a WFS hits request with `INTERSECTS` on
+  the same box: a `BBOX` count compares envelopes and can exceed a correct export by a
+  few objects at the edge.
 - Before reporting, the agent reopens the output with the same GDAL environment that
   created it and runs `ogrinfo -so`: the feature count must be non-zero, the CRS the
   expected one and the extent must cover the requested area. It compares the result with
@@ -82,6 +85,8 @@ Optional. With the [Geocontext](https://github.com/ignfab/geocontext) MCP server
 connected, the agent first uses it to find the layer and its fields, which it then
 confirms on the service, to identify a named municipality, to get the expected order of
 magnitude of the count before a download, and to answer questions that need no file.
+Its bounding-box count compares envelopes and can exceed the export by a few objects at
+the edge: the completeness check counts the box with `INTERSECTS` on the WFS.
 Downloads and conversions always use `ogr2ogr`. Without the server, or when a call fails,
 discovery uses the documented commands. See [MCP servers](../../../docs/mcp-servers.md).
 
@@ -122,9 +127,11 @@ ogr2ogr -f GPKG -spat 1.43 43.59 1.45 43.61 -spat_srs EPSG:4326 \
 
 - Agent scenarios: [tests/geopf-wfs-download.md](../../../tests/geopf-wfs-download.md)
   (French prompts, 7 positive + 1 negative).
-- Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (export completeness).
+- Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (export completeness,
+  including the documented box count against `ogr2ogr -spat` on a local fixture).
 - Live (opt-in): [test_live.py](../../../tests/test_live.py) and
-  [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (paging).
+  [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (paging, and the
+  documented box count against a real `-spat` export).
 
 ## Related skills
 
