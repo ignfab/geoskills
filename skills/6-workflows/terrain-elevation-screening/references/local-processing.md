@@ -10,19 +10,50 @@ request. These variables are numbers, never arbitrary expressions copied into a 
 
 ## Clip elevations
 
-The prepared DEM is already on the target metric grid. The nearest-neighbour clip keeps
-its values. `-9999` is an output sentinel here, not an assumed source missing-value code;
-check it lies outside the source's valid range. GDAL uses the source's declared mask/nodata.
+The prepared DEM is already on the analysis grid, and the clip keeps it: same cell size
+and cell boundaries, each value at its own coordinates. The script widens the AOI extent
+to whole DEM cells counted from the DEM's own origin, writes that window to
+`clip_grid.opt`, and stops unless the DEM is north-up with square `RES_M` cells.
+`aoi_metric.gpkg` must use the CRS of `dem_metric.tif`: the window is computed from its
+extent, and the script stops when the two do not overlap. Do not
+clip with `-tr`/`-tap` instead: `-tap` snaps to multiples of the cell size, so on any other
+origin (ASC corners offset by half a cell, an extract whose bounding box came from the AOI)
+nearest-neighbour sampling moves values by up to half a cell and can blank or lose edge
+rows and columns. Plain `-crop_to_cutline` keeps the grid but can round the window inward
+and drop edge cells of the AOI. `-9999` is an output sentinel here, not an assumed source
+missing-value code; check it lies outside the source's valid range. GDAL uses the source's
+declared mask/nodata.
 
 ```bash
 export GDAL_PAM_ENABLED=NO
-gdalwarp -cutline aoi_metric.gpkg -cl aoi -crop_to_cutline \
-  -tr "$RES_M" "$RES_M" -tap -r near -ot Float32 -dstnodata -9999 \
-  -co COMPRESS=DEFLATE dem_metric.tif elevation.tif
+python3 - "$RES_M" <<'EOF'
+import json, math, re, subprocess, sys
+def tool(*args):
+    return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True).stdout
+dem = json.loads(tool("gdalinfo", "-json", "dem_metric.tif"))
+x0, dx, rx, y0, ry, dy = dem["geoTransform"]
+if rx or ry or not (math.isclose(dx, float(sys.argv[1])) and math.isclose(-dy, dx)):
+    raise SystemExit("dem_metric.tif is not a north-up grid of RES_M square cells")
+xmin, ymin, xmax, ymax = map(float, re.search(
+    r"^Extent: \(([^,]+), ([^,)]+)[^)]*\) - \(([^,]+), ([^,)]+)",
+    tool("ogrinfo", "-so", "aoi_metric.gpkg", "aoi"), re.M).groups())
+# Widen the AOI extent to whole DEM cells, counted from the DEM origin, not from zero.
+left, right = math.floor((xmin - x0) / dx + 1e-9), math.ceil((xmax - x0) / dx - 1e-9)
+top, bottom = math.floor((ymax - y0) / dy + 1e-9), math.ceil((ymin - y0) / dy - 1e-9)
+columns, rows = dem["size"]
+if right <= 0 or bottom <= 0 or left >= columns or top >= rows:
+    raise SystemExit("aoi_metric.gpkg does not overlap dem_metric.tif: check that both use the same CRS")
+with open("clip_grid.opt", "w") as grid:
+    print("-te", x0 + left * dx, y0 + bottom * dy, x0 + right * dx, y0 + top * dy,
+          "-tr", dx, -dy, file=grid)
+EOF
+gdalwarp --optfile clip_grid.opt -cutline aoi_metric.gpkg -cl aoi -r near -ot Float32 \
+  -dstnodata -9999 -co COMPRESS=DEFLATE dem_metric.tif elevation.tif
 ```
 
 Use pixel-centre inclusion, not `CUTLINE_ALL_TOUCHED`. Small/narrow polygons may contain
 no pixel centres: report insufficient grid support, not absence of qualifying terrain.
+Cells of the window outside the AOI or the DEM coverage stay unknown (`-9999`).
 
 ## Altitude-only mask
 
@@ -39,14 +70,14 @@ Keep default nodata propagation; do not use `--hideNoData` or set nodata to zero
 
 Use this **instead of** the altitude-only mask when a slope limit was supplied. Set
 `SLOPE_MAX_DEG` to that limit in degrees (0–90). Derive Horn slope on the surrounding DEM
-before clipping, in metre x/y/z units with scale 1. No `-compute_edges`: missing neighbours
-and outer edges stay unknown. The commands follow [gdaldem](https://gdal.org/en/stable/programs/gdaldem.html).
+before clipping, in metre x/y/z units with scale 1. `gdaldem` keeps the DEM grid, so the
+slope is clipped with the window of the elevations, `clip_grid.opt`. No `-compute_edges`:
+missing neighbours and outer edges stay unknown. The commands follow [gdaldem](https://gdal.org/en/stable/programs/gdaldem.html).
 
 ```bash
 gdaldem slope dem_metric.tif slope_full.tif -s 1 -alg Horn -co COMPRESS=DEFLATE
-gdalwarp -cutline aoi_metric.gpkg -cl aoi -crop_to_cutline \
-  -tr "$RES_M" "$RES_M" -tap -r near -ot Float32 -dstnodata -9999 \
-  -co COMPRESS=DEFLATE slope_full.tif slope.tif
+gdalwarp --optfile clip_grid.opt -cutline aoi_metric.gpkg -cl aoi -r near -ot Float32 \
+  -dstnodata -9999 -co COMPRESS=DEFLATE slope_full.tif slope.tif
 gdal_calc.py -A elevation.tif -B slope.tif \
   --projectionCheck --extent=fail \
   --calc="(A >= $Z_MIN_M) & (A <= $Z_MAX_M) & (B <= $SLOPE_MAX_DEG)" \
@@ -105,6 +136,8 @@ excluded. Do not use `STATISTICS_VALID_PERCENT` of the bounding rectangle as AOI
 
 Check candidate geometries, CRS and containment in the exact AOI; compare summed area to
 selected cell count × cell area, allowing reductions for AOI clipping and minimum area.
+Check that `elevation.tif` keeps the DEM grid: the `geoTransform` of `gdalinfo -json` has
+the cell size of `dem_metric.tif`, with origins a whole number of cells apart.
 Check representative selected and rejected cells against the original values and thresholds.
 Report min/max/mean elevation over valid AOI cells and any slope range, without statistics
 over nodata. Keep resolution separate from horizontal/vertical accuracy and record any
