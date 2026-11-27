@@ -50,10 +50,10 @@ class LiveNewSkillTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.output = Path(self.temp.name)
 
-    def recipe(self, reference, heading, filename, *, example=0, resource=""):
+    def recipe(self, reference, heading, filename, *, example=0, resource="", **variables):
         code = read_example(reference, heading, language="bash", example=example)
         result = subprocess.run(["bash", "-eu", "-c", code], cwd=self.output,
-                                env=dict(os.environ, RESOURCE=resource), capture_output=True,
+                                env=dict(os.environ, RESOURCE=resource, **variables), capture_output=True,
                                 text=True, timeout=70)
         self.assertEqual(result.returncode, 0, result.stderr)
         return self.output / filename
@@ -93,6 +93,28 @@ class LiveNewSkillTests(unittest.TestCase):
         self.assertAlmostEqual(points[0]["lon"], 2.337306, places=6)
         self.assertAlmostEqual(points[-1]["lat"], 48.852891, places=6)
         self.assertTrue(all(10 < float(p["z"]) < 200 for p in points))
+
+    def test_elevation_batch_above_get_url_limit_by_post(self):
+        # 1,000 points of central Paris: about 23 KB as a GET URL, which the front end refuses.
+        rows = [dict(id=f"{i:04d}", longitude=f"{2.33 + i % 40 * 0.0005:.6f}",
+                     latitude=f"{48.845 + i // 40 * 0.0005:.6f}") for i in range(1000)]
+        self.assertGreater(len(urlencode(dict(lon="|".join(r["longitude"] for r in rows),
+                                              lat="|".join(r["latitude"] for r in rows)))), 8192)
+        wanted = "ign_rge_alti_wld"  # Same fixture product as the two-point probe.
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.output)  # The documented body is written to batch_001.json here.
+        run_example("geopf-altimetry/references/points-and-profiles.md", "## Send points in batches",
+                    dict(rows=rows, number=1, resource=wanted))
+        path = self.recipe("geopf-altimetry/SKILL.md", "## Discover and query points", "elevations_001.json",
+                           example=2, BATCH="001")
+        response = json.loads(path.read_text())
+        self.assertEqual(len(response["elevations"]), len(rows))
+        # The join rejects reordered points: it compares each returned coordinate with its row.
+        result = run_example("geopf-altimetry/references/points-and-profiles.md", "## Attach point elevations",
+                             dict(rows=rows, response=response, resource=wanted, vertical_reference="unknown"))["result"]
+        # Not assertEqual, which would diff the 1,000 IDs with difflib for minutes on failure.
+        self.assertTrue([r["id"] for r in result] == [r["id"] for r in rows], "IDs changed or reordered")
+        self.assertTrue(all(r["elevation_status"] == "ok" and 10 < r["elevation_m"] < 200 for r in result))
 
     def test_route_and_isochrone_use_discovered_resources(self):
         import geopandas as gpd

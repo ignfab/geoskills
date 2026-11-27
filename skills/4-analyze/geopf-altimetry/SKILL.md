@@ -52,9 +52,25 @@ curl --fail --show-error --get --max-time 60 \
   --data-urlencode zonly=false --data-urlencode measures=false --output elevations.json
 ```
 
-For CSV input and profiles, read [the workflow reference](references/points-and-profiles.md).
-Use bounded batches (at most the current documented limit, presently 5,000 points); keep
-input IDs and order. Run requests in the foreground, cap transient retries at two and
+Use GET for a few points only: the service's front end refuses URLs longer than about 8 KB
+(HTTP 414, or HTTP 400 or a reset connection when much longer), about 350 points with six
+decimals. For a batch, POST the same parameters as a JSON body, at most 5,000 points per
+request (HTTP 400 `BAD_PARAMETER` above). In the body, `lon` and `lat` are strings joined by
+the delimiter, not arrays, and booleans are the strings `"false"` or `"true"`. Number the
+batches and set `BATCH` to the number of the body file (`001` for `batch_001.json`):
+
+```bash
+curl --fail --show-error --max-time 60 \
+  https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json \
+  --header 'Content-Type: application/json' \
+  --data-binary "@batch_$BATCH.json" --output "elevations_$BATCH.json"
+```
+
+Keep the `Content-Type` header: without it, curl sends the body as
+`application/x-www-form-urlencoded`, which the service does not read as JSON (HTTP 400).
+To write the numbered bodies from a CSV, join the results and sample profiles, read
+[the workflow reference](references/points-and-profiles.md). Keep input IDs, order and raw
+responses. Send batches one at a time in the foreground, cap transient retries at two and
 honour `Retry-After`. Do not fill a whole raster by issuing millions of point requests.
 
 ## Validate the output
@@ -73,5 +89,6 @@ response and the resulting CSV/GeoJSON. State whether heights represent terrain 
 
 ## References
 
-- [Points and profiles](references/points-and-profiles.md) — CSV join, nodata and profiles.
+- [Points and profiles](references/points-and-profiles.md) — POST batch bodies, CSV join,
+  nodata and profiles.
 - [Official elevation guide](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/calcul-altimetrique/).
