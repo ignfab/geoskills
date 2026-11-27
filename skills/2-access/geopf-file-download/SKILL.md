@@ -12,8 +12,8 @@ selects packages; it does not clip their contents to that polygon.
 ## Prerequisites
 
 Check `curl --version` for transfers and Python 3 for the standard-library feed helper.
-Only the selected archive format needs a reader: ZIP can use existing Python
-(`python3 -m zipfile -t package.zip.part`) or `unzip`; 7z uses `7zz`.
+Only the selected archive format needs a reader: ZIP can use existing Python's `zipfile`
+module or `unzip`; 7z uses `7zz`.
 Reuse GDAL for the downloaded layers/tiles' spatial checks; catalogue discovery does not
 need it. If missing, give the user only the stage's Debian/Ubuntu command:
 `sudo apt install curl`, `sudo apt install python3`, `sudo apt install gdal-bin`,
@@ -58,11 +58,35 @@ retries. A failed transfer remains partial, even if a file exists.
 
 ## Validate the output
 
-Compare byte length and any published checksum, test archive integrity with its reader
-(for example `unzip -t package.zip.part`), then inspect the expected layers/tiles with
-GDAL. Verify nonempty content, CRS, extent and a plausible count/resolution. Missing
-checksums mean authenticity was not checked that way; a locally computed hash is only
-a local fingerprint. Do not extract into an existing dataset or overwrite user files.
+Compare the byte length with the whole object's advertised length (this shows that the
+transfer is complete) and check any published checksum. Then test the archive and rely on
+the exit status, not on the printed text; a failed check leaves the download partial. For a
+ZIP, run the standard-library check below, which exits non-zero on a CRC mismatch, an
+unreadable archive or bytes before the first member, and, when unzip is installed, also
+`unzip -tq package.zip.part`, which checks local headers too. Any non-zero exit fails the
+check, including unzip's 1. A Python `NotImplementedError` (an unsupported method such as
+Deflate64) means Python cannot test the archive: rely on `unzip -tq`. Do not use
+`python3 -m zipfile -t`, which reports a corrupted member but exits 0. For 7z, use `7zz t`.
+
+```bash
+python3 -I -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    members = archive.infolist()
+    start = min((member.header_offset for member in members), default=0)
+    if start:
+        sys.exit(f"first member at byte {start}: bytes before the archive or a cut file")
+    for member in members:
+        with archive.open(member) as data:
+            while data.read(1 << 20):
+                pass
+' package.zip.part
+```
+
+Then inspect the expected layers/tiles with GDAL. Verify nonempty content, CRS, extent and
+a plausible count/resolution. Missing checksums mean authenticity was not checked that
+way; a locally computed hash is only a local fingerprint. Do not extract into an existing
+dataset or overwrite user files.
 
 ## Report the result
 

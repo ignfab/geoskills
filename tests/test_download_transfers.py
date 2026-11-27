@@ -1,4 +1,6 @@
-"""Real curl transfers on loopback, including safe range resume and changed editions."""
+"""Real curl transfers on loopback, including safe range resume and changed editions, and
+the documented ZIP check, which must exit non-zero on a CRC mismatch, a truncated archive
+or bytes before the first member."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import os
@@ -8,6 +10,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+import warnings
 import zipfile
 
 from skill_examples import read_example
@@ -86,3 +89,80 @@ class TransferTests(unittest.TestCase):
         result = self.run_recipe(resume=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(target.read_bytes(), self.archive[:50])
+
+
+@unittest.skipUnless(shutil.which("bash") and shutil.which("python3"), "bash and python3 required")
+class ZipCheckTests(unittest.TestCase):
+    """An agent trusts the exit status of the documented ZIP check, so damage must fail it."""
+
+    CHECKS = (("SKILL.md", "## Validate the output"),
+              ("references/transfers.md", "## Check and extract"))
+
+    @staticmethod
+    def build(members, compression=zipfile.ZIP_STORED, comment=b""):
+        buffer = io.BytesIO()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # duplicate names are built on purpose
+            with zipfile.ZipFile(buffer, "w", compression) as archive:
+                for name, data in members:
+                    archive.writestr(name, data)
+                archive.comment = comment
+        return buffer.getvalue()
+
+    @staticmethod
+    def damage(archive):
+        """Change one stored byte of the first member: same length, wrong CRC-32."""
+        offset = archive.index(b"id,value")
+        return archive[:offset] + b"I" + archive[offset + 1:]
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.output = Path(self.temp.name)
+        csv = b"id,value\n01,42\n"
+        valid = self.build([("data.csv", csv)])
+        inner = self.build([("layer.csv", csv)])
+        outer = self.build([("part1.zip", inner), ("part2.zip", inner)])
+        unsupported = bytearray(valid)
+        # Compression method of the local and the central header set to 9, Deflate64.
+        for field in (8, valid.index(b"PK\x01\x02") + 10):
+            unsupported[field:field + 2] = (9).to_bytes(2, "little")
+        # (case, archive, accepted, text expected in the output)
+        self.cases = (
+            ("valid", valid, True, None),
+            ("valid, deflated, with an archive comment",
+             self.build([("data.csv", csv * 50)], zipfile.ZIP_DEFLATED, b"IGN delivery"), True, None),
+            ("CRC mismatch", self.damage(valid), False, "data.csv"),
+            # Transfer cut short: the central directory at the end of the file is missing.
+            ("truncated", valid[:len(valid) // 2], False, None),
+            # Cut after a stored inner ZIP: Python finds that ZIP's end record and reads the
+            # file as the inner archive with bytes in front of it.
+            ("cut after a stored inner ZIP", outer[:outer.index(inner) + len(inner)], False, None),
+            # A broken resume that wrote the whole archive after the first bytes.
+            ("partial bytes before the whole archive", valid[:50] + valid, False, None),
+            # testzip() opens members by name, so it reads only the last copy of a name.
+            ("duplicate name, first copy damaged",
+             self.damage(self.build([("data.csv", csv), ("data.csv", csv)])), False, "data.csv"),
+            # Python cannot decompress Deflate64: the check must fail, and say why.
+            ("unsupported method", bytes(unsupported), False, "NotImplementedError"),
+        )
+
+    def run_check(self, check, content):
+        (self.output / "package.zip.part").write_bytes(content)
+        return subprocess.run(["bash", "-eu", "-c", check], cwd=self.output,
+                              capture_output=True, text=True, timeout=15)
+
+    def test_documented_zip_check_fails_on_damaged_archives(self):
+        for reference, heading in self.CHECKS:
+            with self.subTest(reference=reference):
+                check = read_example("geopf-file-download/" + reference, heading, language="bash")
+                for case, content, accepted, expected in self.cases:
+                    with self.subTest(archive=case):
+                        result = self.run_check(check, content)
+                        output = result.stdout + result.stderr
+                        if accepted:
+                            self.assertEqual(result.returncode, 0, output)
+                        else:
+                            self.assertNotEqual(result.returncode, 0, f"{case} accepted: {output}")
+                        if expected:
+                            self.assertIn(expected, output)

@@ -37,10 +37,14 @@ A territory or polygon filter selects packages; it does not clip their contents.
   validation results and partial or unavailable packages.
 
 Before reporting, the agent compares the byte length with the whole object's advertised
-length and any published checksum, tests the archive with its reader (`unzip -t`,
-`7zz t`), then inspects the expected layers or tiles with GDAL for non-empty content, CRS,
-extent and a plausible count or resolution. A missing checksum means authenticity was not
-checked that way; a locally computed hash is only a local fingerprint.
+length (this shows that the transfer is complete) and checks any published checksum. It
+tests the archive and relies on the exit status: for a ZIP, a standard-library Python
+check that exits non-zero on a CRC mismatch, an unreadable archive or bytes before the
+first member, plus `unzip -tq` when unzip is installed; for 7z, `7zz t`. It does not use
+`python3 -m zipfile -t`, which exits 0 on a CRC error. Last, it inspects the expected
+layers or tiles with GDAL for non-empty content, CRS, extent and a plausible count or
+resolution. A missing checksum means authenticity was not checked that way; a locally
+computed hash is only a local fingerprint.
 
 The skill never assembles a product filename from memory and never claims that the first
 catalogue page is the full catalogue. It resumes only against the original immutable URL
@@ -103,7 +107,8 @@ python3 scripts/inspect_feed.py capabilities.xml
 French agent scenarios: [tests/geopf-file-download.md](../../../tests/geopf-file-download.md)
 (2 positive + 1 negative). Offline: [test_enrichment.py](../../../tests/test_enrichment.py)
 (catalogue pages) and [test_download_transfers.py](../../../tests/test_download_transfers.py)
-(integrity, byte-exact resume, refusal to append a changed edition). Live:
+(integrity, the documented ZIP check failing on a CRC mismatch, a truncated file or bytes
+before the archive, byte-exact resume, refusal to append a changed edition). Live:
 [test_live.py](../../../tests/test_live.py) and [test_live_enrichment.py](../../../tests/test_live_enrichment.py).
 
 ## Related skills
