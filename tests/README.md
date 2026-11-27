@@ -146,7 +146,7 @@ scenarios start with `GVB` and `geopf-raster-download` scenarios with `WMS`.
 | 2. Access | `geopf-geocoding` | [GEO](geopf-geocoding.md): 6 + 1 | `test_enrichment.py` (review policy), `test_split_csv.py` | `test_live.py` (address, CSV, reverse, parcel) |
 | 2. Access | `geopf-raster-download` | [WMS](geopf-raster-download.md): 5 + 1 | — | `test_live.py` (WMTS, WMS-R) |
 | 2. Access | `geopf-wfs-download` | [WFS](geopf-wfs-download.md): 7 + 1 | `test_enrichment.py` (export completeness) | `test_live.py`, `test_live_enrichment.py` (paging) |
-| 2. Access | `geoserver-cql-filter` | [CQL](geoserver-cql-filter.md): 4 + 2 | `test_cql_requests.py` | `test_live_enrichment.py` (real ECQL) |
+| 2. Access | `geoserver-cql-filter` | [CQL](geoserver-cql-filter.md): 4 + 2 | `test_cql_requests.py` | `test_live_enrichment.py` (real ECQL, axis order) |
 | 3. Prepare | `crs-reprojection-france` | [CRS](crs-reprojection-france.md): 5 + 1 | `test_workflows.py` | — |
 | 3. Prepare | `gdal-raster-processing` | [RAS](gdal-raster-processing.md): 6 + 1 | `test_workflows.py`, `test_raster_quality.py` | — |
 | 3. Prepare | `gdal-vector-processing` | [GVB](gdal-vector-processing.md): 4 + 2 | `test_gdal_vector.py` | — |
@@ -234,7 +234,7 @@ GEOSKILLS_LIVE=1 python3 -m unittest discover -s tests -p 'test_live*.py' -v
 | File | What it sends |
 | --- | --- |
 | [test_live.py](test_live.py) | The eight addresses of `data/adresses.csv` to the public geocoder, three reverse-geocoding points and a cadastral parcel; small WFS, WMS and WMTS extracts; WFS, navigation and download-catalogue discovery. |
-| [test_live_enrichment.py](test_live_enrichment.py) | An advertised Atom page, two elevation points, a 20-sample profile, a short pedestrian route, a five-minute isochrone, three communes with one feature per WFS page, real ECQL attribute and BBOX predicates and a malformed filter. |
+| [test_live_enrichment.py](test_live_enrichment.py) | An advertised Atom page, two elevation points, a 20-sample profile, a short pedestrian route, a five-minute isochrone, three communes with one feature per WFS page, real ECQL attribute and BBOX predicates, EWKT and plain WKT axis-order probes and a malformed filter. |
 | [test_live_apicarto.py](test_live_apicarto.py) | The API Carto module description, an unpadded parcel code (HTTP 400 expected), every Saint-Mandé parcel in pages of 500, both Natura 2000 networks at a point, an urban-planning zone. |
 
 Network or service failures are failures, never silent passes. The calls have timeouts

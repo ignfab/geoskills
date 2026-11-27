@@ -66,6 +66,7 @@ first inspect their composition instead of assuming a filter maps to every child
 | Parse error | Raw ECQL, quoting, balanced parentheses and deployed parser support |
 | Unknown property | DescribeFeatureType, case and the actual geometry field |
 | Valid response, wrong area | Input geometry CRS, EWKT SRID, axes and layer declaration |
+| Zero matches for a spatial filter | Unreferenced WKT or BBOX read in the layer's axis order; rerun on a known feature with EWKT or a `'CRS:84'` BBOX |
 | Missing features | Predicate semantics, null values, access restrictions and paging |
 | Filter appears ignored | GeoServer vendor support, parameter encoding, WMS layer order |
 | HTTP 200 with unusable file | OGC `ExceptionReport`/`ServiceExceptionReport` in the body |

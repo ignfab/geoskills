@@ -175,6 +175,22 @@ class LiveWFSSemanticsTests(GDALCase):
         else:
             self.assertIn("Exception", ET.fromstring(body).tag)
 
+    def test_ecql_axis_order_of_referenced_and_unreferenced_geometries(self):
+        # A point in Saint-Mandé (94067). The layer declares urn:ogc:def:crs:EPSG::4326,
+        # read latitude first in WFS 2.0.0; review the fixture if that declaration changes.
+        # Spatial predicates come first: on 2026-11-27 this deployment returned HTTP 500 for
+        # an EWKT literal placed after an unparenthesized string comparison.
+        lon, lat, geometry = 2.4245, 48.8451, self.geometry_field
+        known = " AND code_insee = '94067'"
+        # EWKT keeps longitude/latitude under GeoServer's usual forceXY configuration.
+        self.assertEqual(self.hits(f"INTERSECTS({geometry}, SRID=4326;POINT({lon} {lat})){known}", "ewkt.xml"), 1)
+        # Plain WKT and a BBOX without a CRS take the layer's axis order instead...
+        self.assertEqual(self.hits(f"INTERSECTS({geometry}, POINT({lat} {lon})){known}", "wkt-lat-lon.xml"), 1)
+        self.assertEqual(self.hits(f"BBOX({geometry},48.83,2.41,48.85,2.43){known}", "bbox-lat-lon.xml"), 1)
+        # ...so unreferenced longitude/latitude is a silent zero, not an error.
+        self.assertEqual(self.hits(f"INTERSECTS({geometry}, POINT({lon} {lat}))", "wkt-lon-lat.xml"), 0)
+        self.assertEqual(self.hits(f"BBOX({geometry},2.41,48.83,2.43,48.85){known}", "bbox-lon-lat.xml"), 0)
+
     def test_gdal_export_with_one_feature_per_page_is_complete(self):
         self.assertEqual(self.hits(FILTER, "before.xml"), 3)
         path = self.output / "communes.gpkg"
