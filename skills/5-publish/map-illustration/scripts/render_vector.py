@@ -6,6 +6,46 @@ import json
 from pathlib import Path
 import textwrap
 
+# A metre scale bar is drawn only where the grid-to-ground scale stays within 1 % of true.
+SCALE_TOLERANCE = .01
+
+
+def scale_factor_range(crs, bounds, samples=3):
+    """Smallest and largest grid-to-ground scale factor of a projected CRS over bounds.
+
+    On a samples x samples grid of points (centre, edges and corners for 3), one-metre grid
+    steps along x and y are compared with geodesic lengths on the CRS's ellipsoid; the
+    singular values of that 2 x 2 matrix bound the scale in every direction, as Tissot's
+    indicatrix does. Returns None when the factors cannot be computed.
+    """
+    import numpy as np
+    from pyproj import Transformer
+    from pyproj.exceptions import ProjError
+    step = 1 / crs.axis_info[0].unit_conversion_factor  # one metre in grid units
+    x, y = (v.ravel() for v in np.meshgrid(np.linspace(bounds[0], bounds[2], samples),
+                                         np.linspace(bounds[1], bounds[3], samples)))
+    try:
+        geodetic = crs.geodetic_crs
+        degrees = np.degrees(geodetic.axis_info[0].unit_conversion_factor)
+        to_geodetic = Transformer.from_crs(crs, geodetic, always_xy=True)
+        geod = crs.get_geod()
+        start = [np.asarray(v) * degrees for v in to_geodetic.transform(x, y)]
+        columns = []
+        for dx, dy in ((step, 0), (0, step)):
+            end = [np.asarray(v) * degrees for v in to_geodetic.transform(x + dx, y + dy)]
+            azimuth, _, metres = geod.inv(*start, *end)
+            azimuth = np.radians(azimuth)
+            columns.append(np.column_stack([np.sin(azimuth), np.cos(azimuth)]) * metres[:, None])
+    except ProjError:
+        return None
+    ground = np.stack(columns, axis=2)  # ground metres east and north per grid metre
+    if not np.isfinite(ground).all():
+        return None
+    stretch = np.linalg.svd(ground, compute_uv=False)
+    if not (stretch > 0).all():
+        return None
+    return [float(1 / stretch.max()), float(1 / stretch.min())]
+
 
 def illustrate(frame, output, *, crs=None, title, source_note, column=None, units=None,
                formats=('png',), tooltip=(), width=1400, height=1000, dpi=140):
@@ -57,6 +97,15 @@ def illustrate(frame, output, *, crs=None, title, source_note, column=None, unit
     plotted = frame.to_crs(display_crs) if static else None
     if static and not np.isfinite(plotted.total_bounds).all():
         raise ValueError('Reprojection produced nonfinite coordinates')
+    aspect = 'equal'
+    if static and display_crs.is_geographic:
+        # As GeoPandas does: a unit of longitude is drawn cos(mid-latitude) times as long as
+        # a unit of latitude. Equal spacing would stretch the map east-west.
+        mid_latitude = plotted.total_bounds[[1, 3]].mean() * axes[0].unit_conversion_factor
+        if abs(np.degrees(mid_latitude)) > 85:
+            raise ValueError('A geographic display needs a mid-latitude within 85 degrees of the '
+                             'equator; choose a projected display CRS')
+        aspect = 1 / np.cos(mid_latitude)
     report = {'features': len(frame), 'input_crs': str(frame.crs),
               'display_crs': display_crs.to_string() if static else 'EPSG:3857',
               'title': title, 'source_note': source_note, 'column': column, 'units': units,
@@ -102,10 +151,24 @@ def illustrate(frame, output, *, crs=None, title, source_note, column=None, unit
         margin = (extent_span if extent_span > 0 else 1e-3 if display_crs.is_geographic else 1) * .06
         ax.set_xlim(xmin-margin, xmax+margin)
         ax.set_ylim(ymin-margin, ymax+margin)
-        ax.set_aspect('equal')
+        ax.set_aspect(aspect)
         ax.set_axis_off()
         report['scale_bar'] = None
-        if metres_per_unit is not None:
+        factors = note = None
+        if metres_per_unit is None:
+            note = 'Omitted for geographic coordinates; angular units are not metres.'
+        else:
+            factors = scale_factor_range(display_crs, (xmin-margin, ymin-margin, xmax+margin, ymax+margin))
+            if factors is None:
+                note = 'Omitted: the grid-to-ground scale factor of this display CRS could not be computed.'
+            elif max(abs(factor - 1) for factor in factors) > SCALE_TOLERANCE:
+                note = (f'Omitted: the grid-to-ground scale factor ranges from {factors[0]:.4f} to '
+                        f'{factors[1]:.4f} over the map, more than {SCALE_TOLERANCE:.0%} from 1; '
+                        'grid distances in this display CRS are not ground metres.')
+        report['scale_factor_range'] = None if factors is None else [round(f, 6) for f in factors]
+        if note:
+            report['scale_bar_note'] = note
+        else:
             span_m = (xmax-xmin+2*margin) / 4 * metres_per_unit
             power = 10 ** np.floor(np.log10(span_m))
             scale_m = max(value * power for value in (1, 2, 5) if value * power <= span_m)
@@ -115,8 +178,6 @@ def illustrate(frame, output, *, crs=None, title, source_note, column=None, unit
                                          frameon=False, borderpad=0, pad=.2, color='#263238', size_vertical=0))
             report['scale_bar'] = {'length_m': float(scale_m), 'length_crs_units': float(scale),
                                    'metres_per_unit': float(metres_per_unit), 'basis': 'projected grid distance'}
-        else:
-            report['scale_bar_note'] = 'Omitted for geographic coordinates; angular units are not metres.'
         fig.text(.06, .94, textwrap.fill(title, 65), fontsize=15, weight='bold', va='top')
         fig.text(.06, .07, textwrap.fill(source_note, 100), fontsize=8, color='#475569', va='top')
         for extension in formats:

@@ -40,10 +40,14 @@ of scope.
 - `render_vector.py` writes to a new directory (an existing one is refused) `map.png` by
   default, plus `map.svg`, `map.pdf` or `map.html` on request. The default canvas is
   1400 × 1000 pixels at 140 dpi with title and source note, plus a metre scale bar when
-  projected linear units are known (omitted for geographic maps); `--column`
+  projected linear units are known and the scale factor stays within 1 % of 1 over the
+  map. The bar is omitted for geographic maps, which draw a degree of longitude
+  cos(mid-latitude) times as long as a degree of latitude, and for distorted displays such as EPSG:3857 in metropolitan France. `--column`
   adds a continuous Viridis scale, with missing values in gray, separate from zero. Its
-  `report.json` records features, CRSs, field, units, range, null count, dimensions,
-  library versions and file bytes. It does no simplification or statistics.
+  `report.json` records features, CRSs, field, units, range, null count, dimensions, the
+  scale-factor range (null for geographic maps), the scale bar or, when it is omitted, the
+  reason, library versions and file bytes. It does
+  no simplification or statistics.
 - `export_qgis.py` writes `map.png` and `report.json` (QGIS version, CRS, layers, render
   extent, bytes, renderer errors) from the project's visible layers, styles and stored view
   extent. The project is never saved; this quick PNG has no thematic legend or scale bar.
@@ -63,8 +67,10 @@ of scope.
 
 For static maps, the vector helper preserves the input CRS unless `--crs` is provided. Projected and
 geographic CRSs are supported: projected linear units are converted for the metre scale
-bar; geographic maps omit that bar. HTML uses longitude/latitude data and a Web Mercator
-view. See [CRS handling](../../../docs/crs-handling.md).
+bar, which is omitted where the scale factor departs from 1 by more than 1 %; geographic
+maps omit that bar and draw a degree of longitude cos(mid-latitude) times as long as a
+degree of latitude; one centred beyond 85° N or S needs a projected display CRS. HTML uses longitude/latitude data and a Web
+Mercator view. See [CRS handling](../../../docs/crs-handling.md).
 
 Check only the chosen route. Agents never install software or run interactive setup; when
 a dependency is missing they give the user the command to run.
@@ -74,7 +80,7 @@ a dependency is missing they give the user the command to run.
 | Static vector map | GeoPandas ≥ 1.0, Matplotlib ≥ 3.7, Pillow | `python3 -c "import geopandas, matplotlib, PIL"` | `python3 -m pip install 'geopandas>=1.0,<2' 'matplotlib>=3.7,<4'` |
 | Interactive HTML | GeoPandas ≥ 1.0, Folium ≥ 0.16; Matplotlib for numeric colors | `python3 -c "import geopandas, folium"` | `python3 -m pip install 'geopandas>=1.0,<2' 'folium>=0.16,<1'` |
 | Existing QGIS map | QGIS/PyQGIS 3.34–3.x and Qt | `python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"` | `sudo apt install qgis python3-qgis` (configured Debian/Ubuntu) |
-| Raster preview | Rasterio, Matplotlib | `python3 -c "import rasterio, matplotlib"` | `python3 -m pip install rasterio 'matplotlib>=3.7,<4'` |
+| Raster preview | Rasterio, Matplotlib | `python3 -c "import rasterio, matplotlib"` | `python3 -m pip install 'rasterio>=1.3' 'matplotlib>=3.7,<4'` |
 
 Numeric HTML colours additionally need Matplotlib (`python3 -m pip install 'matplotlib>=3.7,<4'` if missing). Static images do not need Folium, and uniform HTML does not need Matplotlib. QGIS rendering reuses its own environment.
 
@@ -135,7 +141,7 @@ Add `--column indicator --units 'documented unit'` for the color scale and
 
 - [French agent scenarios](../../../tests/map-illustration.md): 4 positive + 3 negative.
 - Offline: [test_map_illustration.py](../../../tests/test_map_illustration.py) (`render_vector.py`
-  outputs, HTML assets, invalid inputs, raster recipe) and
+  outputs, scale bar and aspect by display CRS, HTML assets, invalid inputs, raster recipe) and
   [test_qgis_map_illustration.py](../../../tests/test_qgis_map_illustration.py) (`export_qgis.py`,
   needs PyQGIS). No live test.
 
