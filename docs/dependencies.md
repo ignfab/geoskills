@@ -42,7 +42,7 @@ The family pages list every skill's base requirements and conditional additions.
 | [Prepare](../skills/3-prepare/README.md#what-they-need) | Existing GDAL/PROJ, the relevant Python route, or Mapshaper/Node for simplification | Requested drivers, transformation grids, advanced quality checks or Python GDAL utilities |
 | [Analyze](../skills/4-analyze/README.md#what-they-need) | HTTP tools for services, Pandas for CSV, GeoPandas for vector analysis | PyArrow for GeoParquet; rasterstats for raster zonal statistics; spatial checks for API geometries |
 | [Publish](../skills/5-publish/README.md#what-they-need) | One renderer: Python static, Python HTML or existing QGIS | Numeric HTML colours, raster preview or external web assets when selected |
-| [Workflows](../skills/6-workflows/README.md#what-they-need) | GeoPandas for the building portrait; GDAL/Python/NumPy for terrain screening | Online acquisition and QGIS delivery only when required |
+| [Workflows](../skills/6-workflows/README.md#what-they-need) | GeoPandas for building/vector statistics; GDAL/Python/NumPy for terrain screening | Mapshaper and rendering for the selected vector-map stages; online acquisition and QGIS only when required |
 
 ## Packages that should stay conditional
 

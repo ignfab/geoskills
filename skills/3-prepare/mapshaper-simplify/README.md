@@ -2,7 +2,7 @@
 
 **Family:** [3. Prepare and check](../README.md).
 
-Simplify administrative polygons for cartographic display and smaller web-map files,
+Prepare lighter administrative polygons for downstream mapping and statistical joins,
 keeping shared borders consistent. Includes percentage-based and metric-distance recipes,
 GeoJSON/TopoJSON exports, and checks for feature loss and geometric changes.
 
@@ -16,6 +16,12 @@ GeoJSON/TopoJSON exports, and checks for feature loss and geometric changes.
 
 ## When to use another skill
 
+- Diagnose a large vector, compute statistics and deliver a lightweight map:
+  [`large-vector-statistics-map`](../../6-workflows/large-vector-statistics-map/README.md).
+- Filter objects without simplifying boundaries:
+  [`gdal-vector-processing`](../gdal-vector-processing/README.md).
+- Reduce the number of objects through territorial aggregation:
+  [`spatial-aggregation`](../../4-analyze/spatial-aggregation/README.md).
 - Repair self-intersections or other invalid geometries without reducing detail:
   [`vector-data-quality`](../vector-data-quality/README.md).
 - Reduce the resolution of a raster, such as a 1 m elevation model resampled to 10 m:
@@ -107,6 +113,9 @@ behavior, 4 positive + 2 negative. [Automated tests](../../../tests/test_mapshap
 CLI runs on synthetic polygons (offline); there is no live test.
 
 ## Related skills
+
+- [`large-vector-statistics-map`](../../6-workflows/large-vector-statistics-map/README.md)
+  chains volume diagnosis, reference statistics and a simplified display layer.
 
 - [`geopf-wfs-download`](../../2-access/geopf-wfs-download/README.md) downloads the
   neighboring administrative units to simplify together.

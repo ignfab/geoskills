@@ -52,6 +52,7 @@ and none of the processing methods or service endpoints changes.
 | `5-publish` | [qgis-project-builder](../skills/5-publish/qgis-project-builder/README.md) | Assemble portable QGIS projects | — |
 | `6-workflows` | [municipality-building-profile](../skills/6-workflows/municipality-building-profile/README.md) | Chain acquisition, building indicators and municipal delivery | — |
 | `6-workflows` | [terrain-elevation-screening](../skills/6-workflows/terrain-elevation-screening/README.md) | Chain DEM preparation, terrain filtering and candidate-area delivery | — |
+| `6-workflows` | [large-vector-statistics-map](../skills/6-workflows/large-vector-statistics-map/README.md) | Reference statistics and lightweight maps from large vectors | — |
 
 The three `basics` names become operations. Service selection and API Carto querying gain
 an explicit action. Raster download names the retrieved data instead of only its protocols.

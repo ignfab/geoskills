@@ -54,6 +54,9 @@ compute there first, with read-only queries. See [MCP servers](../../docs/mcp-se
 
 ## Also relevant
 
+- [large-vector-statistics-map](../6-workflows/large-vector-statistics-map/README.md)
+  chains volume diagnosis, reference statistics and a lightweight map.
+
 - [terrain-elevation-screening](../6-workflows/terrain-elevation-screening/README.md)
   chains DEM acquisition, altitude/slope filtering and candidate-area delivery over an AOI.
 - [municipality-building-profile](../6-workflows/municipality-building-profile/README.md)

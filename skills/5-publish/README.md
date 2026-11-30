@@ -46,6 +46,9 @@ and project files are still produced by the tested helpers. See
 
 ## Also relevant
 
+- [large-vector-statistics-map](../6-workflows/large-vector-statistics-map/README.md)
+  chains volume diagnosis, reference statistics and a lightweight map.
+
 - [mapshaper-simplify](../3-prepare/mapshaper-simplify/README.md) prepares lighter display
   polygons with shared borders; reference geometry remains the basis for measurements.
 

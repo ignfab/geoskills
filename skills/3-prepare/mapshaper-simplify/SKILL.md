@@ -1,12 +1,18 @@
 ---
 name: mapshaper-simplify
-description: "Simplifies polygon boundaries with Mapshaper while preserving shared topology. Use when the user wants to reduce vertices or file size for administrative boundaries, choose a simplification percentage or distance tolerance, keep small polygon features, or export simplified GeoJSON or TopoJSON for a web map."
+description: "Simplifies polygon boundaries with Mapshaper while preserving shared topology. Use when the user wants to reduce vertices or file size for administrative boundaries before mapping or joining statistics, choose a simplification percentage or distance tolerance, keep small polygon features, or export simplified GeoJSON or TopoJSON for a web map."
 ---
 
 # Simplify polygons with Mapshaper
 
 Simplify adjacent polygons together so their common borders remain coincident. This is
 cartographic generalization: areas, holes and small islands can change. Use
+`large-vector-statistics-map` for the full large-vector, statistics and visualization
+workflow. Simplification reduces vertices, **not the number of features**. For fewer
+objects use filtering with `gdal-vector-processing` or aggregation with `spatial-aggregation`.
+Compute areas, distances and spatial assignments from reference geometry, then join the
+results to the simplified copy by a stable identifier. Attribute-only statistics can
+remain unchanged only if rows and values are preserved. Use
 `vector-data-quality` for geometry repair and `gdal-raster-processing` for raster processing.
 
 ## Prerequisites

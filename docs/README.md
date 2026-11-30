@@ -136,6 +136,7 @@ folder. Some requests and the skill they should select:
 | "Simplify these administrative boundaries for a web map without breaking shared borders." | `mapshaper-simplify` |
 | "Make a map image of these indicators for my report." | `map-illustration` |
 | "Produce a building portrait of this municipality, with a QGIS project." | `municipality-building-profile` |
+| "This vector is too large: compute reliable statistics and deliver a lightweight map." | `large-vector-statistics-map` |
 | "Within this area, find the terrain below 800 m with a slope under 10 %." | `terrain-elevation-screening` |
 
 The [scenario files](../tests/README.md#agent-scenarios) contain more requests (in French),
@@ -214,6 +215,7 @@ output:
 | You want to | Skill | Not for |
 | --- | --- | --- |
 | Produce the building portrait of one municipality: building count, built footprint without double counting, share of the territory built, heights and usages, optional QGIS project | [municipality-building-profile](../skills/6-workflows/municipality-building-profile/README.md) | Download alone (`geopf-wfs-download`), one-table statistics (`geospatial-descriptive-statistics`), indicators for several zones (`spatial-aggregation`) or project assembly alone (`qgis-project-builder`). |
+| Diagnose a large vector, compute statistics and deliver a lightweight map with a verified ID join | [large-vector-statistics-map](../skills/6-workflows/large-vector-statistics-map/README.md) | Simplification alone (`mapshaper-simplify`), summaries alone (`geospatial-descriptive-statistics`) or rendering alone (`map-illustration`). |
 | Filter an area of interest by altitude, optionally slope and connected area, and deliver candidate polygons with a coverage report | [terrain-elevation-screening](../skills/6-workflows/terrain-elevation-screening/README.md) | Elevations at a few points or along a profile (`geopf-altimetry`) or DEM clipping alone (`gdal-raster-processing`). It never concludes that a site is safe or suitable for a helicopter landing. |
 
 Each [family page](../README.md#skills) also lists the skills of other families that serve
@@ -252,6 +254,7 @@ that ground is flat, obstacle-free or usable for a landing.
 | Goal | Chain |
 | --- | --- |
 | Make a received delivery usable | `geodata-intake`, then `crs-reprojection-france`, `vector-data-quality`, `gdal-vector-processing` or `gdal-raster-processing`, depending on what the inventory finds |
+| Large vector to statistics and map | `large-vector-statistics-map`: diagnose → select/aggregate → reference statistics → `mapshaper-simplify` → ID join → `map-illustration` |
 | Boundaries for a web map | `geopf-wfs-download` (ADMIN EXPRESS) → `vector-data-quality` → `mapshaper-simplify`, as described in the [mapshaper-simplify guide](../skills/3-prepare/mapshaper-simplify/README.md) |
 | Mean elevation per municipality | `geopf-wfs-download` (boundaries) and a DEM from `geopf-file-download` or `geopf-raster-download` → `gdal-raster-processing` (zonal statistics) |
 | Territorial indicators in QGIS | `spatial-aggregation` → `qgis-layer-styling` → `qgis-project-builder` |
@@ -295,6 +298,7 @@ conditional additions. Tools listed as alternatives are not all required togethe
 | `qgis-layer-styling` | PyQGIS from QGIS 3.34–3.x | None |
 | `qgis-project-builder` | PyQGIS from QGIS 3.34–3.x | Only for an optional public basemap |
 | `municipality-building-profile` | GeoPandas ≥ 1.0, Shapely ≥ 2, Pyogrio; GDAL and `curl` for online extraction; PyQGIS only for a QGIS project | Géoplateforme WFS, only when data is extracted online |
+| `large-vector-statistics-map` | GeoPandas ≥ 1.0, Shapely ≥ 2; Mapshaper/Node only for simplification, Matplotlib for static maps, GDAL for bounded extraction | None for local files; optional connected PostGIS for database inputs |
 | `terrain-elevation-screening` | GDAL ≥ 3.3 with matching Python bindings and NumPy (`gdaldem`, `gdal_calc.py`, `gdal_polygonize.py`); `curl` for online discovery | Géoplateforme services, only when the DEM is discovered online |
 
 The requests documented by the skills use public endpoints without credentials; only the

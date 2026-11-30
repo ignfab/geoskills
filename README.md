@@ -49,7 +49,7 @@ into business workflows.
 | [3. Prepare and check](skills/3-prepare/README.md) | Is the data usable and compatible? | [geodata-intake](skills/3-prepare/geodata-intake/README.md), [crs-reprojection-france](skills/3-prepare/crs-reprojection-france/README.md), [gdal-vector-processing](skills/3-prepare/gdal-vector-processing/README.md), [gdal-raster-processing](skills/3-prepare/gdal-raster-processing/README.md), [vector-data-quality](skills/3-prepare/vector-data-quality/README.md), [mapshaper-simplify](skills/3-prepare/mapshaper-simplify/README.md) |
 | [4. Analyze and derive](skills/4-analyze/README.md) | What information should be computed? | [geopandas-vector-analysis](skills/4-analyze/geopandas-vector-analysis/README.md), [geopf-altimetry](skills/4-analyze/geopf-altimetry/README.md), [geopf-routing](skills/4-analyze/geopf-routing/README.md), [geospatial-descriptive-statistics](skills/4-analyze/geospatial-descriptive-statistics/README.md), [spatial-aggregation](skills/4-analyze/spatial-aggregation/README.md) |
 | [5. Represent and publish](skills/5-publish/README.md) | How do I make the result usable? | [map-illustration](skills/5-publish/map-illustration/README.md), [qgis-layer-styling](skills/5-publish/qgis-layer-styling/README.md), [qgis-project-builder](skills/5-publish/qgis-project-builder/README.md) |
-| [6. Solve a business need](skills/6-workflows/README.md) | How do I chain the steps to reach an objective? | [municipality-building-profile](skills/6-workflows/municipality-building-profile/README.md), [terrain-elevation-screening](skills/6-workflows/terrain-elevation-screening/README.md) |
+| [6. Solve a business need](skills/6-workflows/README.md) | How do I chain the steps to reach an objective? | [municipality-building-profile](skills/6-workflows/municipality-building-profile/README.md), [terrain-elevation-screening](skills/6-workflows/terrain-elevation-screening/README.md), [large-vector-statistics-map](skills/6-workflows/large-vector-statistics-map/README.md) |
 
 Each family page describes its skills, lists the skills of other families that also serve
 it, and names the gaps. Each skill README also displays its family. Names identify a tool
@@ -200,6 +200,8 @@ travailler la donnée géographique. Elles sont regroupées en six familles, une
   l’aptitude d’un site à l’atterrissage ;
 - portrait du bâti d’une commune : nombre d’objets, surface bâtie sans doubles comptes,
   hauteurs et usages documentés, avec livraison QGIS facultative ;
+- traitement de vecteurs volumineux : diagnostic du nombre d’entités et de sommets,
+  statistiques sur les données de référence, puis carte allégée reliée par identifiant ;
 - d’autres cas d’usage (accessibilité, exposition, suivi d’évolution) restent à explorer.
 
 Les compétences se consultent sur le site <https://ignfab.github.io/geoskills/fr/>.
