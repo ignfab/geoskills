@@ -136,6 +136,7 @@ folder. Some requests and the skill they should select:
 | "Simplify these administrative boundaries for a web map without breaking shared borders." | `mapshaper-simplify` |
 | "Make a map image of these indicators for my report." | `map-illustration` |
 | "Produce a building portrait of this municipality, with a QGIS project." | `municipality-building-profile` |
+| "This vector is too large: compute reliable statistics and deliver a lightweight map." | `large-vector-statistics-map` |
 | "Within this area, find the terrain below 800 m with a slope under 10 %." | `terrain-elevation-screening` |
 
 The [scenario files](../tests/README.md#agent-scenarios) contain more requests (in French),
@@ -189,6 +190,7 @@ output:
 | Convert, reproject, filter, clip or merge vector files on the command line, fix garbled accents in a Shapefile, turn a CSV into points or run SQL | [gdal-vector-processing](../skills/3-prepare/gdal-vector-processing/README.md) | WFS downloads (`geopf-wfs-download`), Python workflows (`geopandas-vector-analysis`) or geometry repair (`vector-data-quality`). |
 | Clip, reproject, resample, mosaic or convert rasters, build a COG or compute zonal statistics per polygon | [gdal-raster-processing](../skills/3-prepare/gdal-raster-processing/README.md) | Elevations at a few points (`geopf-altimetry`), counts of vector objects per zone (`spatial-aggregation`) or a full altitude and slope screening with candidate polygons (`terrain-elevation-screening`). |
 | Audit and repair geometries, overlaps and gaps between polygons, duplicates, identifiers and schema | [vector-data-quality](../skills/3-prepare/vector-data-quality/README.md) | — |
+| Simplify polygon boundaries while keeping shared borders, and export GeoJSON or TopoJSON for a web map | [mapshaper-simplify](../skills/3-prepare/mapshaper-simplify/README.md) | Measurements and spatial analysis: keep the original geometry for those. |
 
 ### 4. Analyze and derive: what information should be computed?
 
@@ -204,7 +206,6 @@ output:
 
 | You want to | Skill | Not for |
 | --- | --- | --- |
-| Simplify polygon boundaries while keeping shared borders, and export GeoJSON or TopoJSON for a web map | [mapshaper-simplify](../skills/5-publish/mapshaper-simplify/README.md) | Measurements and spatial analysis: keep the original geometry for those. |
 | Create a reusable QGIS style (QML): single symbol, categories or graduated classes | [qgis-layer-styling](../skills/5-publish/qgis-layer-styling/README.md) | Project assembly (`qgis-project-builder`), a rendered map image or HTML map (`map-illustration`), labels or print layouts. |
 | Assemble existing layers into a QGIS project (QGZ or QGS) that can be reopened and moved | [qgis-project-builder](../skills/5-publish/qgis-project-builder/README.md) | Creating a style on its own (`qgis-layer-styling`), an image export or a small HTML map (`map-illustration`), editing sources, print layouts or atlases. |
 | Make a map image for a report or a slide (PNG by default, SVG or PDF), export an existing QGIS map, or a small interactive HTML map | [map-illustration](../skills/5-publish/map-illustration/README.md) | Computing the indicators it shows (`spatial-aggregation`, `geospatial-descriptive-statistics`), a reusable style (`qgis-layer-styling`), a new project (`qgis-project-builder`) or geometry simplification (`mapshaper-simplify`). |
@@ -214,6 +215,7 @@ output:
 | You want to | Skill | Not for |
 | --- | --- | --- |
 | Produce the building portrait of one municipality: building count, built footprint without double counting, share of the territory built, heights and usages, optional QGIS project | [municipality-building-profile](../skills/6-workflows/municipality-building-profile/README.md) | Download alone (`geopf-wfs-download`), one-table statistics (`geospatial-descriptive-statistics`), indicators for several zones (`spatial-aggregation`) or project assembly alone (`qgis-project-builder`). |
+| Diagnose a large vector, compute statistics and deliver a lightweight map with a verified ID join | [large-vector-statistics-map](../skills/6-workflows/large-vector-statistics-map/README.md) | Simplification alone (`mapshaper-simplify`), summaries alone (`geospatial-descriptive-statistics`) or rendering alone (`map-illustration`). |
 | Filter an area of interest by altitude, optionally slope and connected area, and deliver candidate polygons with a coverage report | [terrain-elevation-screening](../skills/6-workflows/terrain-elevation-screening/README.md) | Elevations at a few points or along a profile (`geopf-altimetry`) or DEM clipping alone (`gdal-raster-processing`). It never concludes that a site is safe or suitable for a helicopter landing. |
 
 Each [family page](../README.md#skills) also lists the skills of other families that serve
@@ -252,7 +254,8 @@ that ground is flat, obstacle-free or usable for a landing.
 | Goal | Chain |
 | --- | --- |
 | Make a received delivery usable | `geodata-intake`, then `crs-reprojection-france`, `vector-data-quality`, `gdal-vector-processing` or `gdal-raster-processing`, depending on what the inventory finds |
-| Boundaries for a web map | `geopf-wfs-download` (ADMIN EXPRESS) → `vector-data-quality` → `mapshaper-simplify`, as described in the [mapshaper-simplify guide](../skills/5-publish/mapshaper-simplify/README.md) |
+| Large vector to statistics and map | `large-vector-statistics-map`: diagnose → select/aggregate → reference statistics → `mapshaper-simplify` → ID join → `map-illustration` |
+| Boundaries for a web map | `geopf-wfs-download` (ADMIN EXPRESS) → `vector-data-quality` → `mapshaper-simplify`, as described in the [mapshaper-simplify guide](../skills/3-prepare/mapshaper-simplify/README.md) |
 | Mean elevation per municipality | `geopf-wfs-download` (boundaries) and a DEM from `geopf-file-download` or `geopf-raster-download` → `gdal-raster-processing` (zonal statistics) |
 | Territorial indicators in QGIS | `spatial-aggregation` → `qgis-layer-styling` → `qgis-project-builder` |
 | Indicator map for a report | `spatial-aggregation` or `geospatial-descriptive-statistics` → `map-illustration` |
@@ -285,16 +288,17 @@ conditional additions. Tools listed as alternatives are not all required togethe
 | `gdal-vector-processing` | GDAL ≥ 3.4 (≥ 3.7 for `ogrinfo -json`; Arrow/Parquet support for GeoParquet) | None |
 | `gdal-raster-processing` | GDAL CLI ≥ 3.1 (≥ 3.12 for `gdal raster zonal-stats`, ≥ 3.13 for COG validation); matching Python bindings/utilities only for recipes using them | None, except for remote rasters |
 | `vector-data-quality` | GeoPandas ≥ 1.0 and Shapely ≥ 2.0 (≥ 1.1 and ≥ 2.1 for coverage checks); GDAL optional (≥ 3.12 for `gdal vector check-geometry`) | None |
+| `mapshaper-simplify` | Mapshaper CLI (0.7.83 tested) and Node.js ≥ 20.11 | None; the [Mapshaper web application](https://mapshaper.org/) is a manual alternative |
 | `geopandas-vector-analysis` | GeoPandas ≥ 1.0; pyarrow for GeoParquet; rasterstats for zonal statistics | None, except to read WFS data |
 | `geopf-altimetry` | `curl`, Python 3 | Géoplateforme Elevation API |
 | `geopf-routing` | `curl`, standard-library Python for JSON; GDAL or GeoPandas for spatial checks or format conversion | Géoplateforme Navigation API |
 | `geospatial-descriptive-statistics` | pandas; GeoPandas and Shapely for vector inputs | None |
 | `spatial-aggregation` | GeoPandas ≥ 1.0, pandas, Shapely | None |
 | `map-illustration` | GeoPandas ≥ 1.0 with Matplotlib ≥ 3.7 for static vectors, or with Folium ≥ 0.16 for HTML (Matplotlib also for numeric colours); Rasterio/Matplotlib for raster previews; existing PyQGIS 3.34–3.x for QGIS maps | None for local files; HTML loads external browser resources, and QGIS projects may use remote providers |
-| `mapshaper-simplify` | Mapshaper CLI (0.7.83 tested) and Node.js ≥ 20.11 | None; the [Mapshaper web application](https://mapshaper.org/) is a manual alternative |
 | `qgis-layer-styling` | PyQGIS from QGIS 3.34–3.x | None |
 | `qgis-project-builder` | PyQGIS from QGIS 3.34–3.x | Only for an optional public basemap |
 | `municipality-building-profile` | GeoPandas ≥ 1.0, Shapely ≥ 2, Pyogrio; GDAL and `curl` for online extraction; PyQGIS only for a QGIS project | Géoplateforme WFS, only when data is extracted online |
+| `large-vector-statistics-map` | GeoPandas ≥ 1.0, Shapely ≥ 2; Mapshaper/Node only for simplification, Matplotlib for static maps, GDAL for bounded extraction | None for local files; optional connected PostGIS for database inputs |
 | `terrain-elevation-screening` | GDAL ≥ 3.3 with matching Python bindings and NumPy (`gdaldem`, `gdal_calc.py`, `gdal_polygonize.py`); `curl` for online discovery | Géoplateforme services, only when the DEM is discovered online |
 
 The requests documented by the skills use public endpoints without credentials; only the

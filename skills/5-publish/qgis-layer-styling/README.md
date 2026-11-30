@@ -21,7 +21,7 @@ helper that builds a single-symbol, categorized or graduated renderer, saves it 
 
 - Assemble layers into a QGIS project, set its extent or layer order, without creating a
   new style: [`qgis-project-builder`](../qgis-project-builder/README.md).
-- Simplify geometries for display: [`mapshaper-simplify`](../mapshaper-simplify/README.md).
+- Simplify geometries for display: [`mapshaper-simplify`](../../3-prepare/mapshaper-simplify/README.md).
 - A rendered map image or an interactive HTML map: [`map-illustration`](../map-illustration/README.md).
 - Labels, rule-based renderers, SLD, print layouts and atlases are not covered by any
   skill yet (see [Not covered yet](../README.md#not-covered-yet)).

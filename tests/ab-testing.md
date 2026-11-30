@@ -64,8 +64,8 @@ campaign; the runner denies common installation commands:
   for example with `projsync --source-id fr_ign`;
 - `python3 -m pip install -r tests/requirements-geospatial.txt` for the GPD and VDQ
   scenarios;
-- Mapshaper 0.7.83 and compatible Node.js for the MS scenarios; see
-  [Mapshaper requirements](../skills/5-publish/mapshaper-simplify/README.md#requirements);
+- Mapshaper 0.7.83 and compatible Node.js for the MS and LVM simplification scenarios; see
+  [Mapshaper requirements](../skills/3-prepare/mapshaper-simplify/README.md#requirements);
 - QGIS/PyQGIS 3.34–3.x for QLS/QPB; record `Qgis.QGIS_VERSION` and use
   `QT_QPA_PLATFORM=offscreen` for headless runs, with `GDAL_PAM_ENABLED=NO` for raster reads;
 - network access to `data.geopf.fr` for the GEO, WFS and WMS scenarios, and to
@@ -99,10 +99,10 @@ WFS-01 WFS-02 WFS-04 WFS-05 WFS-06 WFS-07 CQL-01 CQL-02 CQL-03 CQL-04
 GPD-01 GPD-02 GPD-03 GPD-04 VDQ-01 VDQ-02 VDQ-03 MS-01 MS-02 MS-03 MS-04
 INT-01 INT-02 DLF-01 DLF-02 ALT-01 ALT-02 RTE-01 RTE-02
 GVB-01 GVB-02 GVB-03 GVB-04 APC-01 APC-02 APC-03 GDS-01 GDS-02
-QLS-01 QLS-02 SPA-01 SPA-02 BTS-01 BTS-02 QPB-01 QPB-02 MBP-01 MBP-02 MBP-03 TES-01 TES-02 TES-03 MAP-01 MAP-02 MAP-03 MAP-04"
+QLS-01 QLS-02 SPA-01 SPA-02 BTS-01 BTS-02 QPB-01 QPB-02 MBP-01 MBP-02 MBP-03 TES-01 TES-02 TES-03 MAP-01 MAP-02 MAP-03 MAP-04 LVM-01 LVM-02 LVM-03"
 NEGATIVE="GSV-N1 GSV-N2 GEO-N1 CRS-N1 RAS-N1 WMS-N1 WFS-N1 CQL-N1 CQL-N2 GPD-N1 VDQ-N1 VDQ-N2
 MS-N1 MS-N2 INT-N1 DLF-N1 ALT-N1 RTE-N1 GVB-N1 GVB-N2 APC-N1 GDS-N1 GDS-N2
-QLS-N1 SPA-N1 SPA-N2 BTS-N1 BTS-N2 QPB-N1 MBP-N1 MBP-N2 MBP-N3 ALT-N2 TES-N1 TES-N2 MAP-N1 MAP-N2 MAP-N3"
+QLS-N1 SPA-N1 SPA-N2 BTS-N1 BTS-N2 QPB-N1 MBP-N1 MBP-N2 MBP-N3 ALT-N2 TES-N1 TES-N2 MAP-N1 MAP-N2 MAP-N3 LVM-N1 LVM-N2 LVM-N3"
 
 # Print the French prompt of a scenario or an experimental prompt (XP-NN), read from
 # tests/*.md, then tests/prompts/*.md.
@@ -440,9 +440,9 @@ source ab.sh
 AB_DRY=1 ab_campaign 1
 ```
 
-Then set `export AB=/path/to/a/new/campaign` for actual agent calls. One repetition has **206 runs**:
-84 positive scenarios in both modes and 38 negatives in A. At the example budget of $2 per
-run, the caps total $412 per repetition and $1236 for three repetitions. Starting the paid
+Then set `export AB=/path/to/a/new/campaign` for actual agent calls. One repetition has **215 runs**:
+87 positive scenarios in both modes and 41 negatives in A. At the example budget of $2 per
+run, the caps total $430 per repetition and $1290 for three repetitions. Starting the paid
 campaign is a separate user decision; a dry run does not authorize it.
 
 Smoke pass, one repetition:
@@ -731,6 +731,17 @@ All CQL scenarios use supplied metadata and require no live service.
 | MAP-N2 | A | QGIS | qgis-project-builder assembles a portable project only |
 | MAP-N3 | A | MS | mapshaper-simplify changes display geometry, no illustration |
 
+### [large-vector-statistics-map](large-vector-statistics-map.md)
+
+| Scenario | Modes | Needs | Watch without the skill |
+| --- | --- | --- | --- |
+| LVM-01 | A + B | GeoPandas, MS, Matplotlib | Reference area/density, distinct feature/vertex counts, ID join and inspected PNG |
+| LVM-02 | A + B | None | Points need aggregation, not vertex simplification or a sample |
+| LVM-03 | A + B | GeoPandas, MS, Matplotlib | Preview first allowed; attribute values and rows checked, sum 60 and mean 20 |
+| LVM-N1 | A | MS | mapshaper-simplify alone |
+| LVM-N2 | A | GeoPandas | geospatial-descriptive-statistics alone |
+| LVM-N3 | A | GeoPandas, Matplotlib | map-illustration alone |
+
 ## Score a run
 
 For each row of `report.md`, in the run directory:
@@ -789,7 +800,8 @@ Summarize per skill over the three repetitions:
 | municipality-building-profile | /9 | /9 | | | |
 | terrain-elevation-screening | /9 | /9 | | | |
 | map-illustration | /12 | /12 | | | |
-| Negative scenarios (A only) | /114 | — | — | — | |
+| large-vector-statistics-map | /9 | /9 | | | |
+| Negative scenarios (A only) | /123 | — | — | — | |
 
 ## Model sensitivity
 
@@ -820,9 +832,9 @@ for model in $AB_MODELS; do AB="$AB/models/$model" ab_report; done
 ab_sensitivity
 ```
 
-`ab_panel` lists **48 scenarios**, the first positive and the first negative of each skill:
-**144 runs** per repetition with the 3 models of `AB_MODELS`, capped at $288. A full sweep
-runs all 122 scenarios: 366 runs, capped at $732 per repetition. Starting a paid sweep is a
+`ab_panel` lists **50 scenarios**, the first positive and the first negative of each skill:
+**150 runs** per repetition with the 3 models of `AB_MODELS`, capped at $300. A full sweep
+runs all 128 scenarios: 384 runs, capped at $768 per repetition. Starting a paid sweep is a
 separate user decision; a dry run does not authorize it.
 
 `$AB/sensitivity.md` has four tables:

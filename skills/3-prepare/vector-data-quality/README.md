@@ -26,7 +26,7 @@ unchanged and writes repairs to a new file.
 - A missing, wrong or unsuitable CRS rather than bad geometry, including points that land in
   the wrong place because latitude and longitude are swapped:
   [`crs-reprojection-france`](../crs-reprojection-france/README.md).
-- Simplifying a coverage: [`mapshaper-simplify`](../../5-publish/mapshaper-simplify/README.md).
+- Simplifying a coverage: [`mapshaper-simplify`](../mapshaper-simplify/README.md).
 
 ## What you get
 
@@ -129,5 +129,5 @@ clean.to_file("repaired.gpkg", layer="features")
   the audit, repairs or area measurements.
 - [`geopandas-vector-analysis`](../../4-analyze/geopandas-vector-analysis/README.md) runs the joins and
   overlays once the geometries are valid.
-- [`mapshaper-simplify`](../../5-publish/mapshaper-simplify/README.md) then simplifies an
+- [`mapshaper-simplify`](../mapshaper-simplify/README.md) then simplifies an
   audited coverage while keeping shared borders.

@@ -130,6 +130,7 @@ their licence, their maintenance and what they can execute before connecting the
 | [qgis-project-builder](../skills/5-publish/qgis-project-builder/README.md) | QGIS | Listing the layers already open; on request and after agreement, opening the finished project | Building and verifying the project file with the helper |
 | [municipality-building-profile](../skills/6-workflows/municipality-building-profile/README.md) | Geocontext | Identifying the municipality and the building layer; a count to cross-check the helper's selected count | Downloading the buildings, their completeness evidence and the portrait |
 | [terrain-elevation-screening](../skills/6-workflows/terrain-elevation-screening/README.md) | Geocontext | Identifying a named municipality; an indicative spot-check of a few elevations | The DEM, the screening and the candidate polygons |
+| [large-vector-statistics-map](../skills/6-workflows/large-vector-statistics-map/README.md) | PostGIS | Metadata, filtered counts and aggregates when inputs already live in the connected database | Mapshaper simplification, file joins, validation and rendering; local input analysis |
 
 The other skills (`geopf-file-download`, `geopf-raster-download`, `geoserver-cql-filter`,
 `crs-reprojection-france`, `gdal-vector-processing`, `gdal-raster-processing` and

@@ -2,20 +2,17 @@
 
 **Question:** how do I make the result usable?
 
-Turn a result into something others can read or reuse: lighter geometries for web maps,
-delivery formats, maps, styles and metadata.
+Turn a result into something others can read or reuse: delivery formats, maps, styles
+and metadata.
 
 | Skill | Use it to |
 | --- | --- |
 | [map-illustration](map-illustration/README.md) | Produce lightweight map images by default, optional interactive HTML, or reuse QGIS project rendering; verify readability, bytes and external dependencies. |
-| [mapshaper-simplify](mapshaper-simplify/README.md) | Simplify polygon boundaries with Mapshaper, preserve shared borders and export lighter GeoJSON or TopoJSON. |
 | [qgis-layer-styling](qgis-layer-styling/README.md) | Create and reload reusable vector QML: single symbols, categorized fields and graduated numeric classes. |
 | [qgis-project-builder](qgis-project-builder/README.md) | Assemble existing vector/raster data into reopenable QGIS projects, with relative paths, QML inputs and optional verified public basemaps. |
 
 ## Choose between them
 
-- Lighter boundaries for a web map, with shared borders kept: `mapshaper-simplify`. Keep
-  the original geometry for measurements and analysis.
 - A reusable style for one vector layer, saved as QML: `qgis-layer-styling`.
 - A QGIS project that gathers existing layers, optionally with existing QML styles:
   `qgis-project-builder`. A style alone needs no project, and the project builder does
@@ -26,13 +23,12 @@ delivery formats, maps, styles and metadata.
 
 ## What they need
 
-Choose one rendering or simplification route. Installing this family does not require
-QGIS, Python plotting and Node together; see the [dependency guide](../../docs/dependencies.md).
+Choose one rendering route. Installing this family does not require
+QGIS and Python plotting together; see the [dependency guide](../../docs/dependencies.md).
 
 | Skill | Base route | Conditional additions | Network |
 | --- | --- | --- | --- |
 | `map-illustration` | Static vectors: GeoPandas + Matplotlib; uniform HTML: GeoPandas + Folium; existing QGIS project: its own PyQGIS environment | Matplotlib for numeric HTML colours; Rasterio + Matplotlib for a raster preview without QGIS | None for the files; an HTML map may load browser resources or tiles |
-| `mapshaper-simplify` | Existing Node.js and Mapshaper CLI | GeoPandas/Shapely only for the documented additional Python validation | None |
 | `qgis-layer-styling` | Existing QGIS/PyQGIS and matching Qt | No separate GeoPandas or plotting stack | None |
 | `qgis-project-builder` | Existing QGIS/PyQGIS, matching Qt and its GDAL bindings | Network access only for requested remote layers/basemaps | Only for an optional public basemap |
 
@@ -49,6 +45,12 @@ and project files are still produced by the tested helpers. See
 [MCP servers](../../docs/mcp-servers.md).
 
 ## Also relevant
+
+- [large-vector-statistics-map](../6-workflows/large-vector-statistics-map/README.md)
+  chains volume diagnosis, reference statistics and a lightweight map.
+
+- [mapshaper-simplify](../3-prepare/mapshaper-simplify/README.md) prepares lighter display
+  polygons with shared borders; reference geometry remains the basis for measurements.
 
 - [municipality-building-profile](../6-workflows/municipality-building-profile/README.md)
   combines source interpretation, analysis and optional QGIS delivery for one municipality.
