@@ -65,7 +65,7 @@ campaign; the runner denies common installation commands:
 - `python3 -m pip install -r tests/requirements-geospatial.txt` for the GPD and VDQ
   scenarios;
 - Mapshaper 0.7.83 and compatible Node.js for the MS scenarios; see
-  [Mapshaper requirements](../skills/5-publish/mapshaper-simplify/README.md#requirements);
+  [Mapshaper requirements](../skills/3-prepare/mapshaper-simplify/README.md#requirements);
 - QGIS/PyQGIS 3.34–3.x for QLS/QPB; record `Qgis.QGIS_VERSION` and use
   `QT_QPA_PLATFORM=offscreen` for headless runs, with `GDAL_PAM_ENABLED=NO` for raster reads;
 - network access to `data.geopf.fr` for the GEO, WFS and WMS scenarios, and to

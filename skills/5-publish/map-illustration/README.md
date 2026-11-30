@@ -25,7 +25,7 @@ mandatory QGIS installation is involved, and input data stay unchanged.
 - Reusable QML style only, without an image: [`qgis-layer-styling`](../qgis-layer-styling/README.md).
 - Editable, portable QGZ/QGS project only: [`qgis-project-builder`](../qgis-project-builder/README.md).
 - Geometry simplification only, such as lighter GeoJSON with shared borders kept:
-  [`mapshaper-simplify`](../mapshaper-simplify/README.md).
+  [`mapshaper-simplify`](../../3-prepare/mapshaper-simplify/README.md).
 - Indicators a legend would show: [`spatial-aggregation`](../../4-analyze/spatial-aggregation/README.md)
   or [`geospatial-descriptive-statistics`](../../4-analyze/geospatial-descriptive-statistics/README.md)
   first; this skill renders existing values and computes nothing new.
@@ -144,7 +144,7 @@ Add `--column indicator --units 'documented unit'` for the color scale and
 - [`spatial-aggregation`](../../4-analyze/spatial-aggregation/README.md) and
   [`geospatial-descriptive-statistics`](../../4-analyze/geospatial-descriptive-statistics/README.md)
   produce the indicators to map.
-- [`mapshaper-simplify`](../mapshaper-simplify/README.md) simplifies a display copy of
+- [`mapshaper-simplify`](../../3-prepare/mapshaper-simplify/README.md) simplifies a display copy of
   polygons with shared borders before rendering; analytical inputs stay intact.
 - [`qgis-layer-styling`](../qgis-layer-styling/README.md) and
   [`qgis-project-builder`](../qgis-project-builder/README.md) create reusable styles and

@@ -41,13 +41,13 @@ and none of the processing methods or service endpoints changes.
 | `3-prepare` | [gdal-vector-processing](../skills/3-prepare/gdal-vector-processing/README.md) | Convert, filter, clip and merge local vectors | `gdal-vector-basics` |
 | `3-prepare` | [geodata-intake](../skills/3-prepare/geodata-intake/README.md) | Inventory an unfamiliar data delivery | — |
 | `3-prepare` | [vector-data-quality](../skills/3-prepare/vector-data-quality/README.md) | Audit and repair vector data | — |
+| `3-prepare` | [mapshaper-simplify](../skills/3-prepare/mapshaper-simplify/README.md) | Prepare lightweight polygon geometry for downstream mapping | — |
 | `4-analyze` | [geopandas-vector-analysis](../skills/4-analyze/geopandas-vector-analysis/README.md) | Derive joins, overlays, buffers and zonal statistics in Python | `geopandas-basics` |
 | `4-analyze` | [geopf-altimetry](../skills/4-analyze/geopf-altimetry/README.md) | Compute point elevations and elevation profiles | — |
 | `4-analyze` | [geopf-routing](../skills/4-analyze/geopf-routing/README.md) | Compute routes and reachable areas | — |
 | `4-analyze` | [geospatial-descriptive-statistics](../skills/4-analyze/geospatial-descriptive-statistics/README.md) | Summarize one layer's attributes and missing values | — |
 | `4-analyze` | [spatial-aggregation](../skills/4-analyze/spatial-aggregation/README.md) | Aggregate vector objects into polygon zones | — |
 | `5-publish` | [map-illustration](../skills/5-publish/map-illustration/README.md) | Render static or interactive maps of existing results | — |
-| `5-publish` | [mapshaper-simplify](../skills/5-publish/mapshaper-simplify/README.md) | Reduce polygon complexity for delivery | — |
 | `5-publish` | [qgis-layer-styling](../skills/5-publish/qgis-layer-styling/README.md) | Create reusable QGIS vector styles | — |
 | `5-publish` | [qgis-project-builder](../skills/5-publish/qgis-project-builder/README.md) | Assemble portable QGIS projects | — |
 | `6-workflows` | [municipality-building-profile](../skills/6-workflows/municipality-building-profile/README.md) | Chain acquisition, building indicators and municipal delivery | — |
@@ -89,3 +89,7 @@ new identifiers. Scenario IDs and French prompts stay unchanged. Dated reviews, 
 JSON and append-only run rows preserve the names actually tested at their recorded commit;
 use the table above to relate them to the current catalog. These checks do not establish
 that renaming improves automatic agent selection; that requires a new agent evaluation.
+
+`mapshaper-simplify` moved from `5-publish` to `3-prepare`: its main output is prepared
+geometry, before map rendering. Its name and flat installation path are unchanged;
+it remains listed under the publishing family’s related skills.

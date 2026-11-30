@@ -1,6 +1,6 @@
 # mapshaper-simplify
 
-**Family:** [5. Represent and publish](../README.md).
+**Family:** [3. Prepare and check](../README.md).
 
 Simplify administrative polygons for cartographic display and smaller web-map files,
 keeping shared borders consistent. Includes percentage-based and metric-distance recipes,
@@ -17,9 +17,9 @@ GeoJSON/TopoJSON exports, and checks for feature loss and geometric changes.
 ## When to use another skill
 
 - Repair self-intersections or other invalid geometries without reducing detail:
-  [`vector-data-quality`](../../3-prepare/vector-data-quality/README.md).
+  [`vector-data-quality`](../vector-data-quality/README.md).
 - Reduce the resolution of a raster, such as a 1 m elevation model resampled to 10 m:
-  [`gdal-raster-processing`](../../3-prepare/gdal-raster-processing/README.md).
+  [`gdal-raster-processing`](../gdal-raster-processing/README.md).
 
 ## What you get
 
@@ -63,7 +63,7 @@ alternative for manual previews.
 npx skills add ignfab/geoskills --skill mapshaper-simplify
 ```
 
-The whole family installs with `npx skills add https://github.com/ignfab/geoskills/tree/main/skills/5-publish`.
+The whole family installs with `npx skills add https://github.com/ignfab/geoskills/tree/main/skills/3-prepare`.
 
 ## Example
 
@@ -110,9 +110,9 @@ CLI runs on synthetic polygons (offline); there is no live test.
 
 - [`geopf-wfs-download`](../../2-access/geopf-wfs-download/README.md) downloads the
   neighboring administrative units to simplify together.
-- [`vector-data-quality`](../../3-prepare/vector-data-quality/README.md) audits the source
+- [`vector-data-quality`](../vector-data-quality/README.md) audits the source
   geometries before simplification.
-- [`crs-reprojection-france`](../../3-prepare/crs-reprojection-france/README.md) helps choose
+- [`crs-reprojection-france`](../crs-reprojection-france/README.md) helps choose
   a suitable metric CRS for a distance tolerance.
-- [`map-illustration`](../map-illustration/README.md) renders a static or interactive map of
+- [`map-illustration`](../../5-publish/map-illustration/README.md) renders a static or interactive map of
   the simplified layer.

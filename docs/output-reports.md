@@ -74,6 +74,7 @@ The linked skill guides define the full workflows and supported formats.
 | [Vector conversion](../skills/3-prepare/gdal-vector-processing/README.md) | Feature count equal to the source or to the count expected after the filter or clip, layers still present, geometry type, CRS and extent, field names and types (codes kept as strings with leading zeros, no unreported truncation), conversion warnings read, accented text intact. |
 | [Raster processing](../skills/3-prepare/gdal-raster-processing/README.md) | Requested CRS, pixel size and extent, nodata value or mask, valid-data coverage and plausible minimum and maximum. For a COG, the layout check and, when available, the structural validator. |
 | [Quality audit and repair](../skills/3-prepare/vector-data-quality/README.md) | Repaired data written to a new file, reopened and audited again; repaired plus quarantined features equal to the source count; geometry-type changes, bounds and areas before and after, measured in a projected CRS. |
+| [Simplified boundaries](../skills/3-prepare/mapshaper-simplify/README.md) | Feature count, identifiers and properties unchanged, valid polygons, multipart and hole losses, output CRS, per-unit area compared in a projected CRS, measured vertex and size reduction, shared borders still coinciding. |
 
 ### Analyze and derive
 
@@ -89,7 +90,6 @@ The linked skill guides define the full workflows and supported formats.
 
 | Output | Additional evidence |
 | --- | --- |
-| [Simplified boundaries](../skills/5-publish/mapshaper-simplify/README.md) | Feature count, identifiers and properties unchanged, valid polygons, multipart and hole losses, output CRS, per-unit area compared in a projected CRS, measured vertex and size reduction, shared borders still coinciding. |
 | [Map illustration](../skills/5-publish/map-illustration/README.md) | The delivered PNG, SVG, PDF or HTML reopened and inspected at its intended size: non-empty content, dimensions, extent and expected features, display CRS, no clipped title or legend, nodata not painted as a value. For HTML, zoom, pan, layer visibility and a tooltip tested in a browser, external resources listed, offline use claimed only after a test without network. Renderer version, source date, fields and units, simplification or downsampling and actual file size. |
 | [QGIS vector style](../skills/5-publish/qgis-layer-styling/README.md) | QML path, source layer, renderer, fields, symbol units, categories or class breaks, null/fallback handling and successful reload into a fresh layer. |
 | [QGIS project](../skills/5-publish/qgis-project-builder/README.md) | Project path, source inventory, project CRS/extent, order/groups/visibility, relative-path scope and reopening result. Record relocation checks and remote-layer availability separately. |

@@ -54,7 +54,7 @@ the building portrait also uses it to find the layer and to cross-check its coun
 These broader chains are explored with the business-need prompts of the
 [experimental prompt catalog](../../tests/prompts/catalog.md); their runs are logged in
 [runs.md](../../tests/prompts/runs.md). One documented chain is in
-[mapshaper-simplify](../5-publish/mapshaper-simplify/README.md): download boundaries with
+[mapshaper-simplify](../3-prepare/mapshaper-simplify/README.md): download boundaries with
 `geopf-wfs-download`, audit them with `vector-data-quality`, then simplify them.
 
 ## Also relevant

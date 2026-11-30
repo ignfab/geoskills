@@ -31,7 +31,7 @@ the wrong CRS.
 - Repairing invalid geometries: [`vector-data-quality`](../vector-data-quality/README.md).
 - Choosing a CRS, or a file without a CRS or `.prj`, which must not be guessed:
   [`crs-reprojection-france`](../crs-reprojection-france/README.md).
-- Simplifying geometries: [`mapshaper-simplify`](../../5-publish/mapshaper-simplify/README.md).
+- Simplifying geometries: [`mapshaper-simplify`](../mapshaper-simplify/README.md).
 - A read-only inventory of an unknown delivery: [`geodata-intake`](../geodata-intake/README.md).
 
 ## What you get
@@ -112,5 +112,5 @@ ogrinfo -so -al communes.gpkg
   target CRS before a reprojection.
 - [`vector-data-quality`](../vector-data-quality/README.md) audits and repairs the
   geometries of a converted layer.
-- [`mapshaper-simplify`](../../5-publish/mapshaper-simplify/README.md) produces lighter
+- [`mapshaper-simplify`](../mapshaper-simplify/README.md) produces lighter
   boundaries for publication.
