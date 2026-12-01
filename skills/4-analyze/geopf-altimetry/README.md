@@ -27,7 +27,8 @@ reference (or `unknown`).
 
 ## What you get
 
-- The raw API response, preserved, and a resulting CSV or GeoJSON.
+- The raw API responses, preserved (one numbered file per POST batch, such as
+  `elevations_001.json`), and a resulting CSV or GeoJSON.
 - For a CSV join: the input rows, read as strings, plus `elevation_m`, `elevation_status`
   (`ok` or `nodata`), `elevation_accuracy`, `elevation_resource` and `vertical_reference`.
   The file is written only after all batches pass; failed batches are kept and the job is
@@ -59,8 +60,9 @@ sudo apt install curl python3
 ```
 
 Network: the Géoplateforme Elevation API (`https://data.geopf.fr/altimetrie/`); the
-documented requests use no API key. Batches stay within the documented limit (presently
-5,000 points), transient retries are capped at two and `Retry-After` is honored.
+documented requests use no API key. A few points go by GET; a batch goes by POST with a JSON
+body, because URLs longer than about 8 KB (about 350 points) are refused. A request holds at
+most 5,000 points, transient retries are capped at two and `Retry-After` is honored.
 
 ## MCP servers
 
@@ -96,15 +98,16 @@ curl --fail --show-error --location --max-time 60 \
 | File | Purpose |
 | --- | --- |
 | [SKILL.md](SKILL.md) | Workflow, prerequisites and validation. |
-| [references/points-and-profiles.md](references/points-and-profiles.md) | Detailed recipes and edge cases: CSV join, nodata and profiles. |
+| [references/points-and-profiles.md](references/points-and-profiles.md) | Detailed recipes and edge cases: POST batch bodies, CSV join, nodata and profiles. |
 
 ## Tests
 
 - [French agent scenarios](../../../tests/geopf-altimetry.md): 2 positive + 1 negative.
 - Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (joins, missing values,
-  including the ALT-02 fixtures). Live, opt-in with `GEOSKILLS_LIVE=1`:
-  [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (two points and a
-  20-sample profile).
+  including the ALT-02 fixtures, and 6,000 points posted in two numbered batches to a
+  loopback server that refuses long URLs). Live, opt-in with `GEOSKILLS_LIVE=1`:
+  [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (two points, a
+  1,000-point POST batch and a 20-sample profile).
 
 ## Related skills
 

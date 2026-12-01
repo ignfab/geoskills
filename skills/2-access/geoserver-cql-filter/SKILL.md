@@ -46,10 +46,17 @@ Use the discovered names and types. Quote strings with single quotes, identifier
 escaping with double quotes, and group mixed `AND`/`OR` conditions explicitly. Double an
 apostrophe inside a string (`'King''s Park'`). ECQL is a predicate, not a SQL `SELECT`.
 
-For a supplied CRS:84 polygon on GeoServer's usual longitude-first configuration, retain
-**longitude, latitude** order and use `INTERSECTS(geometry_property, SRID=4326;POLYGON((...)))`.
-Do not write `SRID=84` or `SRID=CRS:84`. Read [spatial filters](references/spatial-filters.md)
-for the configuration check before mixing CRSs.
+Label every filter geometry with its CRS. For a supplied CRS:84 polygon on GeoServer's
+usual forceXY configuration (`SRID=4326` read longitude first), retain **longitude,
+latitude** order and use
+`INTERSECTS(geometry_property, SRID=4326;POLYGON((...)))`; for an envelope, use
+`BBOX(geometry_property, minlon, minlat, maxlon, maxlat, 'CRS:84')`. Do not write
+`SRID=84` or `SRID=CRS:84`. Plain WKT and a BBOX without a CRS argument are read in the
+layer's CRS with the axis order of the request. On the Géoplateforme GeoServer, an
+EPSG:4326 layer reads them latitude first in WFS 2.0.0 but longitude first in WMS GetMap,
+so unreferenced CRS:84 coordinates can match nothing, with no error. Read
+[spatial filters](references/spatial-filters.md) for the configuration check before
+mixing CRSs.
 
 After confirming these example fields and JSON output support, request a bounded sample:
 
@@ -71,8 +78,10 @@ Keep downloads in the foreground with curl's progress visible; do not pipe throu
 - Inspect the response body as well as HTTP status: an OGC exception can arrive with
   HTTP 200. A saved XML error is not a GeoJSON result or map image.
 - Check returned features satisfy the attribute and spatial predicates, and that their
-  count and extent are plausible. Investigate zero matches when matches are expected;
-  do not silently broaden the filter or claim an empty result proves correctness.
+  count and extent are plausible. Run a new spatial filter first on a feature known to
+  match: a zero count there is a warning (unreferenced geometry or swapped axes), not an
+  empty result. Investigate zero matches when matches are expected; do not silently
+  broaden the filter or claim an empty result proves correctness.
 - Check the response CRS/axis order from the negotiated format and `srsName`, separately
   from the filter geometry CRS. Compare a known location to catch swapped axes.
 - `count=10` is a sample. Compare hits/counts and paging before claiming a complete export.
@@ -89,5 +98,6 @@ For advice-only requests, report the recommendation and its evidence without inv
 ## References
 
 - [ECQL syntax](references/ecql.md) — attributes, strings, nulls, dates and predicates.
-- [Spatial filters and CRS:84](references/spatial-filters.md) — EWKT, axes and fallbacks.
+- [Spatial filters and CRS:84](references/spatial-filters.md) — EWKT, unreferenced
+  geometries, axes and fallbacks.
 - [WFS and WMS requests](references/requests.md) — encoding, layer order and diagnostics.

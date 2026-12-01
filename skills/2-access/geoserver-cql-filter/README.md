@@ -36,10 +36,18 @@ or WMS GetMap request for the endpoint the user supplies, not a default public s
   `--data-urlencode` (never pre-encoded or concatenated into a URL).
 - When executed, a bounded sample (`count=10`) or a count-only `resultType=hits` probe;
   for WMS, a map image.
+- Every filter geometry carries its CRS: an EWKT literal such as `SRID=4326;POINT(...)`
+  or a BBOX with a CRS argument such as `'CRS:84'`. Plain WKT is read in the layer's axis
+  order for the request (latitude first for an EPSG:4326 layer in WFS 2.0.0 on the
+  Géoplateforme), so unreferenced longitude/latitude coordinates can match nothing
+  without an error. If the server rejects EWKT, the agent writes plain WKT in the layer's
+  CRS and the request's axis order, or XML Filter Encoding with `srsName`, and confirms
+  the order on a feature known to match.
 - Before reporting, the agent inspects the response body as well as the HTTP status (an
   OGC exception can arrive with HTTP 200), checks that returned features satisfy the
   attribute and spatial predicates with a plausible count and extent, and investigates
-  zero matches instead of silently broadening the filter.
+  zero matches instead of silently broadening the filter. A new spatial filter is first
+  run on a feature known to match; a zero count there is reported as a warning.
 - It checks the response CRS and axis order separately from the filter geometry CRS and
   compares a known location to catch swapped axes. Returned features are selected, not
   clipped.
@@ -96,7 +104,7 @@ curl --fail --show-error --get "$WFS_URL" \
 | --- | --- |
 | [SKILL.md](SKILL.md) | Discovery, minimal WFS commands and output validation. |
 | [references/ecql.md](references/ecql.md) | Common attribute, temporal and spatial syntax. |
-| [references/spatial-filters.md](references/spatial-filters.md) | EWKT, CRS:84 and axes. |
+| [references/spatial-filters.md](references/spatial-filters.md) | EWKT, CRS:84, unreferenced geometries and axes. |
 | [references/requests.md](references/requests.md) | URL encoding, WMS layers and diagnostics. |
 
 ## Tests
@@ -106,7 +114,8 @@ curl --fail --show-error --get "$WFS_URL" \
 - Offline: [test_cql_requests.py](../../../tests/test_cql_requests.py) runs the documented
   `curl` examples against a local HTTP recorder; it does not validate ECQL parsing.
 - Live (opt-in): [test_live_enrichment.py](../../../tests/test_live_enrichment.py) sends real
-  ECQL attribute and BBOX predicates and a malformed filter to the Géoplateforme WFS.
+  ECQL attribute and BBOX predicates, EWKT and plain WKT points that check the axis order,
+  and a malformed filter to the Géoplateforme WFS.
 
 ## Related skills
 

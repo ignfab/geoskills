@@ -11,6 +11,8 @@
 - [ ] uses `-spat ... -spat_srs EPSG:4326` or an equivalent server-side spatial filter
 - [ ] does not use `-limit` for this request for all buildings in the box
 - [ ] checks feature count, geometry and CRS; reports a failed page as incomplete
+- [ ] compares the count with a WFS count of the box using `INTERSECTS`, which equals a
+  correct export, not `BBOX`, which compares envelopes and can be a few objects higher
 - [ ] explains that intersecting features retain their whole geometry unless clipping was requested
 
 ## WFS-02 — Small sample in standard GeoJSON

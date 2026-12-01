@@ -37,7 +37,7 @@ If dependencies are absent, give the corresponding command for the user to run:
 | Static without QGIS | `python3 -c "import geopandas, matplotlib, PIL"` | `python3 -m pip install 'geopandas>=1.0,<2' 'matplotlib>=3.7,<4'` |
 | Interactive without QGIS | `python3 -c "import geopandas, folium"` | `python3 -m pip install 'geopandas>=1.0,<2' 'folium>=0.16,<1'` |
 | Existing QGIS map | `python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"` | `sudo apt install qgis python3-qgis` on configured Debian/Ubuntu repositories |
-| Raster without QGIS | `python3 -c "import rasterio, matplotlib"` | `python3 -m pip install rasterio 'matplotlib>=3.7,<4'` |
+| Raster without QGIS | `python3 -c "import rasterio, matplotlib"` | `python3 -m pip install 'rasterio>=1.3' 'matplotlib>=3.7,<4'` |
 
 Helpers use GeoPandas ≥ 1.0, Matplotlib ≥ 3.7, Folium ≥ 0.16, or QGIS 3.34–3.x as relevant.
 Numeric colours in HTML also use Matplotlib (if missing, user-run
@@ -57,8 +57,10 @@ QGIS runs use its own Python environment and `QT_QPA_PLATFORM=offscreen` when he
    Browser access to JavaScript/CSS or tiles is a separate dependency from file generation.
    Preserve a suitable source/project or requested display CRS. Lambert-93 is only a
    fallback for a suitable metropolitan-France map. The helper accepts geographic and
-   projected CRSs, including feet/custom definitions; it omits the linear scale bar for
-   geographic coordinates and converts projected units for a metre scale bar.
+   projected CRSs, including feet/custom definitions. It converts projected units for a
+   metre scale bar, drawn only where the scale factor stays within 1 % of 1 over the map
+   (never in EPSG:3857 in metropolitan France); geographic maps get no bar and draw a
+   degree of longitude cos(mid-latitude) times as long as a degree of latitude.
 3. For a simple vector image, inspect/select a layer, then run this helper relative to
    the installed skill directory. Set `DISPLAY_CRS` to the chosen definition, or omit
    `--crs` to keep the input CRS. Replace sample names with the inspected values:

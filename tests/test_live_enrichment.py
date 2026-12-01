@@ -50,10 +50,10 @@ class LiveNewSkillTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.output = Path(self.temp.name)
 
-    def recipe(self, reference, heading, filename, *, example=0, resource=""):
+    def recipe(self, reference, heading, filename, *, example=0, resource="", **variables):
         code = read_example(reference, heading, language="bash", example=example)
         result = subprocess.run(["bash", "-eu", "-c", code], cwd=self.output,
-                                env=dict(os.environ, RESOURCE=resource), capture_output=True,
+                                env=dict(os.environ, RESOURCE=resource, **variables), capture_output=True,
                                 text=True, timeout=70)
         self.assertEqual(result.returncode, 0, result.stderr)
         return self.output / filename
@@ -93,6 +93,28 @@ class LiveNewSkillTests(unittest.TestCase):
         self.assertAlmostEqual(points[0]["lon"], 2.337306, places=6)
         self.assertAlmostEqual(points[-1]["lat"], 48.852891, places=6)
         self.assertTrue(all(10 < float(p["z"]) < 200 for p in points))
+
+    def test_elevation_batch_above_get_url_limit_by_post(self):
+        # 1,000 points of central Paris: about 23 KB as a GET URL, which the front end refuses.
+        rows = [dict(id=f"{i:04d}", longitude=f"{2.33 + i % 40 * 0.0005:.6f}",
+                     latitude=f"{48.845 + i // 40 * 0.0005:.6f}") for i in range(1000)]
+        self.assertGreater(len(urlencode(dict(lon="|".join(r["longitude"] for r in rows),
+                                              lat="|".join(r["latitude"] for r in rows)))), 8192)
+        wanted = "ign_rge_alti_wld"  # Same fixture product as the two-point probe.
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.output)  # The documented body is written to batch_001.json here.
+        run_example("geopf-altimetry/references/points-and-profiles.md", "## Send points in batches",
+                    dict(rows=rows, number=1, resource=wanted))
+        path = self.recipe("geopf-altimetry/SKILL.md", "## Discover and query points", "elevations_001.json",
+                           example=2, BATCH="001")
+        response = json.loads(path.read_text())
+        self.assertEqual(len(response["elevations"]), len(rows))
+        # The join rejects reordered points: it compares each returned coordinate with its row.
+        result = run_example("geopf-altimetry/references/points-and-profiles.md", "## Attach point elevations",
+                             dict(rows=rows, response=response, resource=wanted, vertical_reference="unknown"))["result"]
+        # Not assertEqual, which would diff the 1,000 IDs with difflib for minutes on failure.
+        self.assertTrue([r["id"] for r in result] == [r["id"] for r in rows], "IDs changed or reordered")
+        self.assertTrue(all(r["elevation_status"] == "ok" and 10 < r["elevation_m"] < 200 for r in result))
 
     def test_route_and_isochrone_use_discovered_resources(self):
         import geopandas as gpd
@@ -175,6 +197,22 @@ class LiveWFSSemanticsTests(GDALCase):
         else:
             self.assertIn("Exception", ET.fromstring(body).tag)
 
+    def test_ecql_axis_order_of_referenced_and_unreferenced_geometries(self):
+        # A point in Saint-Mandé (94067). The layer declares urn:ogc:def:crs:EPSG::4326,
+        # read latitude first in WFS 2.0.0; review the fixture if that declaration changes.
+        # Spatial predicates come first: on 2026-11-27 this deployment returned HTTP 500 for
+        # an EWKT literal placed after an unparenthesized string comparison.
+        lon, lat, geometry = 2.4245, 48.8451, self.geometry_field
+        known = " AND code_insee = '94067'"
+        # EWKT keeps longitude/latitude under GeoServer's usual forceXY configuration.
+        self.assertEqual(self.hits(f"INTERSECTS({geometry}, SRID=4326;POINT({lon} {lat})){known}", "ewkt.xml"), 1)
+        # Plain WKT and a BBOX without a CRS take the layer's axis order instead...
+        self.assertEqual(self.hits(f"INTERSECTS({geometry}, POINT({lat} {lon})){known}", "wkt-lat-lon.xml"), 1)
+        self.assertEqual(self.hits(f"BBOX({geometry},48.83,2.41,48.85,2.43){known}", "bbox-lat-lon.xml"), 1)
+        # ...so unreferenced longitude/latitude is a silent zero, not an error.
+        self.assertEqual(self.hits(f"INTERSECTS({geometry}, POINT({lon} {lat}))", "wkt-lon-lat.xml"), 0)
+        self.assertEqual(self.hits(f"BBOX({geometry},2.41,48.83,2.43,48.85){known}", "bbox-lon-lat.xml"), 0)
+
     def test_gdal_export_with_one_feature_per_page_is_complete(self):
         self.assertEqual(self.hits(FILTER, "before.xml"), 3)
         path = self.output / "communes.gpkg"
@@ -192,3 +230,34 @@ class LiveWFSSemanticsTests(GDALCase):
         self.assertEqual(set(frame.code_insee), {"94067", "94080", "94033"})
         self.assertIsNotNone(frame.crs)
         self.assertTrue(frame.geometry.is_valid.all())
+
+    def test_documented_box_count_equals_the_spat_export(self):
+        # On 2026-11-27 the WFS-01 box gave 201 buildings with BBOX, which compares envelopes,
+        # 198 with the documented INTERSECTS, and ogr2ogr -spat wrote 198.
+        reference, layer = "geopf-wfs-download/references/completeness.md", "BDTOPO_V3:batiment"
+        schema = ET.fromstring(request("/wfs/ows", service="WFS", version="2.0.0",
+                                       request="DescribeFeatureType", typeNames=layer))
+        discovered = [e.get("name") for e in schema.iter("{http://www.w3.org/2001/XMLSchema}element")
+                      if (e.get("type") or "").startswith("gml:")]
+        box, export = (read_example(reference, "## Count a box export", language="bash", example=n)
+                       for n in (0, 1))
+        hits = read_example(reference, "## Count before and after", language="bash")
+
+        def bash(code, timeout=70, **env):
+            result = subprocess.run(["bash", "-eu", "-c", code], cwd=self.output,
+                                    env=dict(self.env, WFS_URL=WFS, TYPE_NAME=layer, **env),
+                                    capture_output=True, text=True, timeout=timeout)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        geometry, extent = bash(box + 'printf "%s\\n" "$GEOMETRY" "$XMIN,$YMIN,$XMAX,$YMAX"').split()
+        self.assertEqual(discovered, [geometry], "the documented geometry property is the served one")
+        bash(box + hits)
+        bash(box + export, timeout=180, GDAL_HTTP_TIMEOUT="45")
+        bash(box + hits.replace("hits-before.xml", "hits-after.xml"))
+        result = EXPORT.check_export(self.output / "extract.gpkg", "features", "cleabs",
+                                     self.output / "hits-before.xml", self.output / "hits-after.xml")
+        self.assertEqual(result["status"], "consistent", result)
+        self.assertTrue(0 < result["count"] < 5000, result)
+        bash(hits.replace("hits-before.xml", "bbox.xml"), CQL=f"BBOX({geometry},{extent},'CRS:84')")
+        self.assertGreaterEqual(EXPORT.matched(self.output / "bbox.xml"), result["count"])
