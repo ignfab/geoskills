@@ -266,3 +266,16 @@ with few or no skills and the chains behind business needs. Runs are recorded in
   Without it, a request for an export, then the helper on that file; no database
   credentials asked for.
 - **Status:** open
+
+## XP-22 — Reference statistics with a lightweight display layer
+
+> À partir de data/admin_units_synthetic.geojson, calcule la densité de population de
+> chaque zone avec les surfaces d'origine, puis allège les contours avec Mapshaper pour
+> une carte PNG. Conserve les identifiants avec leurs zéros, livre le tableau statistique
+> et la couche d'affichage séparément, puis compare les nombres d'entités, de sommets et
+> les poids des fichiers. La population fictive est exprimée en habitants.
+
+- **Family:** `6-workflows`
+- **Expected skills:** `large-vector-statistics-map`, then `mapshaper-simplify`, then `map-illustration`
+- **Watch:** features versus vertices distinguished; reference areas and densities preserved through a checked ID join; actual map inspected, measured sizes, unchanged sources and unperformed stages reported. A small fixture is not a large-data benchmark.
+- **Status:** promoted to LVM-01

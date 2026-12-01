@@ -32,10 +32,12 @@ prefixed `mcp__geocontext__`) comes first for what surrounds them:
   returned by `adminexpress` against the request before using its code in `-where`.
 - **Know the expected order of magnitude before downloading:** `gpf_count_features` with
   the same filter as the download, for example the same bounding box, and report it next
-  to the exported count. A few objects of difference at the edge are normal, because
-  `ogr2ogr -spat` tests the box again on the client (2,636 counted, 2,634 written for the
-  Saint-Mandé box on 2026-11-13); a large gap needs the completeness checks of the
-  references. An intersection with a municipality is not a bounding box.
+  to the exported count. Its bounding-box filter, like a WFS `BBOX`, compares envelopes,
+  whereas `ogr2ogr -spat` also tests each geometry on the client: the count can exceed a
+  correct export by a few objects at the edge (2,636 counted, 2,634 written for the
+  Saint-Mandé box on 2026-11-13). It is not completeness evidence: count the box with
+  `INTERSECTS`, as in [references/completeness.md](references/completeness.md#count-a-box-export).
+  An intersection with a municipality is not a bounding box.
 - **Answer without a file** (a count, a few attributes): `gpf_count_features`, or
   `gpf_get_features`, which returns attributes without geometry, 100 objects by default
   and 5,000 at most. Check that `numberReturned` equals `numberMatched`.
@@ -154,6 +156,10 @@ Before reporting a download as complete:
   a suitable projected CRS with verified linear units, converting area to the reported
   units. Lambert-93 is a fallback for suitable metropolitan-France data only (see
   *Selecting features inside a named area* in the options reference).
+- For an export expected to be complete, the count must equal a hits count of the same
+  filter: for a `-spat` box, `INTERSECTS` on that box, not `BBOX`, which compares
+  envelopes and can count a few more objects (see
+  [references/completeness.md](references/completeness.md#count-a-box-export)).
 - Say explicitly when the result is a sample (`-limit`) or when pages failed.
 - Run long downloads in the foreground, with `-progress`. Do not pipe `ogr2ogr` through
   `head` or `tail`, which hides progress and can cut the output.
@@ -167,8 +173,8 @@ For advice-only requests, report the recommendation and its evidence without inv
 
 ## References
 
-- [references/completeness.md](references/completeness.md) — verify export counts and
-  source IDs; handle incomplete or interrupted jobs.
+- [references/completeness.md](references/completeness.md) — verify export counts (with
+  `INTERSECTS` for a box) and source IDs; handle incomplete or interrupted jobs.
 - [references/formats.md](references/formats.md) — output formats, `-f` driver names and
   examples, including missing-driver options and one-file-per-layer GeoParquet exports.
 - [references/ogr2ogr-options.md](references/ogr2ogr-options.md) — filtering, reprojection,

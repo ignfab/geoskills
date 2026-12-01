@@ -57,6 +57,17 @@ source resolution unless a change is justified; use a documented continuous resa
 such as bilinear for reprojection. Interpolation or coarsening can alter threshold results
 and suppress local relief; report that. Finer pixels do not create new source detail.
 
+Keep a suitable grid as it is, whatever its origin: the local recipe clips whole cells of
+the DEM's own grid. ASC tiles and service extracts often start off the multiples of the
+cell size (corners offset by half a cell, a bounding box taken from the AOI). If another
+cell size `R` is genuinely requested, read the source origin and cell size first
+(`geoTransform` in `gdalinfo -json`). `-tr R R -tap` snaps the output to multiples of `R`;
+use it only when those fall on source cell boundaries, that is when the source origin is a
+multiple of the source cell size and `R` a multiple of that size. Otherwise, when `R` is a
+multiple of the source cell size, put `-te` on source cell boundaries; when it is not,
+resample explicitly (for example `-r average` or `-r bilinear`). Report the method either
+way.
+
 For slope, retain at least one valid-cell halo around the AOI on the final grid and mosaic
 before deriving it to avoid artificial tile seams. Extra source coverage may be required
 by the reprojection kernel. If coverage is missing, retain unknown edge cells rather than
@@ -64,6 +75,6 @@ interpolating them into candidates. Never fill nodata merely to obtain a complet
 
 Prepare `aoi_metric.gpkg`, layer `aoi`, with a valid polygon/multipolygon in that same CRS
 and no unintended extra AOI features. Resolve overlapping AOIs as one footprint. Set grid
-bounds and resolution explicitly when preparing the DEM; the local recipe uses a grid
-aligned to multiples of its cell size. Keep provenance and intermediate processing in a
+bounds and resolution explicitly when preparing the DEM; the local recipe then clips that
+grid without realigning it. Keep provenance and intermediate processing in a
 manifest/report; all scratch files belong in a new working/output directory.

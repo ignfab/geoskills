@@ -33,12 +33,15 @@ shell code or add a SQL `WHERE`/`SELECT` wrapper.
 ```text
 INTERSECTS(geom, SRID=4326;POINT(2.35 48.85))
 WITHIN(geom, SRID=4326;POLYGON((2.34 48.84,2.36 48.84,2.36 48.86,2.34 48.86,2.34 48.84)))
+BBOX(geom, 2.34, 48.84, 2.36, 48.86, 'CRS:84')
 ```
 
 `WITHIN(feature, region)` tests containment; `INTERSECTS` includes partial overlaps and
 boundary contact. Neither clips the returned geometry. `CONTAINS` reverses the containment
 relationship. `BBOX` selects by an envelope; it cannot represent an irregular boundary.
 For exact administrative selection, obtain the actual boundary instead of inventing a box.
+Keep the CRS on every literal: plain WKT and a BBOX without a CRS argument are read in the
+layer's axis order for the request, which can be latitude first.
 
 Read [spatial filters](spatial-filters.md) for CRS and distance handling. Functions beyond
 these predicates depend on the deployed server; check its capabilities/documentation.

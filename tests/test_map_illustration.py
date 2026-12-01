@@ -171,5 +171,106 @@ class IllustrationTests(unittest.TestCase):
         self.assertEqual(source.read_bytes(), before)
 
 
+class ScaleBarAndAspectTests(unittest.TestCase):
+    """A metre bar only where grid distances are ground metres; true shapes in degrees."""
+
+    @classmethod
+    def setUpClass(cls):
+        missing = [name for name in ('geopandas', 'matplotlib', 'PIL') if importlib.util.find_spec(name) is None]
+        if missing:
+            raise unittest.SkipTest('Scale-bar and aspect tests need ' + ', '.join(missing))
+        import geopandas as gpd
+        cls.gpd = gpd
+        spec = importlib.util.spec_from_file_location('render_vector', SKILL/'scripts/render_vector.py')
+        cls.helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.helper)
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        # Synthetic polygons near 2° E, 48° N, in EPSG:4326.
+        self.frame = self.gpd.read_file(ROOT/'tests/data/admin_units_synthetic.geojson')
+
+    def render(self, name, crs, formats=('png',)):
+        return self.helper.illustrate(self.frame, self.root/name, crs=crs, title='Synthetic areas',
+                                      source_note='Source: synthetic fixture', formats=formats)
+
+    def drawn_aspect(self, name):
+        """Width/height of the pixels in the uniform feature colour #237a8a."""
+        import numpy as np
+        from PIL import Image
+        with Image.open(self.root/name/'map.png') as image:
+            pixels = np.asarray(image.convert('RGB')).astype(int)
+        red, green, blue = pixels[..., 0], pixels[..., 1], pixels[..., 2]
+        rows, columns = np.nonzero((blue - red > 50) & (green - red > 40))
+        return (columns.max() - columns.min() + 1) / (rows.max() - rows.min() + 1)
+
+    def test_web_mercator_omits_the_metre_bar_and_records_why(self):
+        # At 48° N, EPSG:3857 grid distances are about 1.49 times the ground distances.
+        report = self.render('web_mercator', 'EPSG:3857', formats=('png', 'svg'))
+        self.assertIsNone(report['scale_bar'])
+        low, high = report['scale_factor_range']
+        self.assertTrue(1.45 < low <= high < 1.55, (low, high))
+        self.assertIn('scale factor', report['scale_bar_note'])
+        self.assertNotRegex((self.root/'web_mercator/map.svg').read_text(), r'<!-- \d[\d.]* m -->')
+        self.assertEqual(json.loads((self.root/'web_mercator/report.json').read_text()), report)
+
+    def test_conformal_projected_crss_keep_the_metre_bar(self):
+        # Lambert-93 and UTM 31N, both suitable near 2° E, 48° N, stay within 1 % of true scale.
+        for crs in ('EPSG:2154', 'EPSG:32631'):
+            with self.subTest(crs=crs):
+                name = crs.replace(':', '_')
+                report = self.render(name, crs, formats=('svg',))
+                low, high = report['scale_factor_range']
+                self.assertTrue(.999 < low <= high < 1.001, (low, high))
+                self.assertNotIn('scale_bar_note', report)
+                label = f"<!-- {report['scale_bar']['length_m']:g} m -->"
+                self.assertIn(label, (self.root/name/'map.svg').read_text())
+
+    def test_geographic_map_keeps_the_projected_proportions(self):
+        geographic = self.render('geographic', None)
+        self.assertEqual(geographic['display_crs'], 'EPSG:4326')
+        for crs in ('EPSG:2154', 'EPSG:32631'):
+            with self.subTest(crs=crs):
+                name = crs.replace(':', '_')
+                self.render(name, crs)
+                ratio = self.drawn_aspect('geographic') / self.drawn_aspect(name)
+                # Equal degree spacing would make this about 1/cos(48°) = 1.49.
+                self.assertAlmostEqual(ratio, 1, delta=.03)
+
+    def test_geographic_map_centred_near_a_pole_is_refused(self):
+        from shapely.geometry import box
+        self.frame = self.gpd.GeoDataFrame(geometry=[box(10, 86, 20, 88)], crs='EPSG:4326')
+        with self.assertRaises(ValueError):
+            self.render('polar', None)
+        self.assertFalse((self.root/'polar').exists())
+
+    def test_raster_recipe_keeps_ground_proportions_in_degrees(self):
+        if importlib.util.find_spec('rasterio') is None:
+            self.skipTest('Raster preview needs rasterio')
+        import numpy as np
+        import rasterio
+        from rasterio.transform import from_origin
+        from pyproj import Geod
+        west, north, size = 2.0, 48.02, .0001
+        data = np.full((200, 300), 100, dtype='float32')
+        source = self.root/'terrain_degrees.tif'
+        with rasterio.open(source, 'w', driver='GTiff', width=300, height=200, count=1,
+                           dtype='float32', crs='EPSG:4326', nodata=-9999,
+                           transform=from_origin(west, north, size, size)) as dst:
+            dst.write(data, 1)
+        result = run_example('map-illustration/references/python-rendering.md', '## Bounded raster preview',
+                             {'raster_path': source, 'output_png': self.root/'raster.png',
+                              'title': 'Synthetic terrain', 'unit_label': 'Elevation (m)'})
+        box = result['ax'].get_position()
+        figure_width, figure_height = result['fig'].get_size_inches()
+        drawn = box.width * figure_width / (box.height * figure_height)
+        geod = Geod(ellps='WGS84')
+        south, east, middle = north - 200*size, west + 300*size, north - 100*size
+        ground = geod.inv(west, middle, east, middle)[2] / geod.inv(west, south, west, north)[2]
+        self.assertAlmostEqual(drawn / ground, 1, delta=.01)
+
+
 if __name__ == '__main__':
     unittest.main()

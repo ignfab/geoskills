@@ -26,10 +26,41 @@ Keep total retries bounded (two retries), with backoff and `Retry-After` for 429
 ## Check and extract
 
 Compare the final byte count with the whole object's advertised length, not the resumed
-response's remaining length. Check a published checksum using its advertised algorithm.
-Test ZIPs with existing Python (`python3 -m zipfile -t package.zip.part`, inspect the
-reported result) or `unzip -t`; use `7zz t` for 7z, or the existing reader for the format.
-For a direct GeoTIFF/GeoPackage, inspect it with GDAL instead of treating it as an archive.
+response's remaining length: this comparison, not the archive test, shows that the
+transfer is complete. Check a published checksum using its advertised algorithm. Then
+test the archive and rely on the exit status, not on the printed text. For a ZIP, this
+standard-library check reads every member that Python finds in the central directory,
+duplicate names included. It exits non-zero on a CRC mismatch, an undecodable member, a
+file without a readable end record, or bytes before the first member: a partial file
+followed by the whole archive, or a cut file ending with a stored inner ZIP, which Python
+would otherwise read as the archive.
+
+```bash
+python3 -I -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    members = archive.infolist()
+    start = min((member.header_offset for member in members), default=0)
+    if start:
+        sys.exit(f"first member at byte {start}: bytes before the archive or a cut file")
+    for member in members:
+        with archive.open(member) as data:
+            while data.read(1 << 20):
+                pass
+' package.zip.part
+```
+
+`-I` keeps modules in the working directory out of the import path. The check trusts the
+central directory: it ignores the sizes and CRC repeated in local headers, and does not
+compare the entry count of the end record with the members it found. When unzip is
+installed, also run `unzip -tq package.zip.part`, which checks both, and treat any
+non-zero exit as a failed check, including 1: unzip returns 1, with "No errors detected
+in compressed data", when bytes precede the archive. A `NotImplementedError` (an
+unsupported method such as Deflate64) means that Python cannot test the archive, not that
+it is damaged: test it with `unzip -tq` instead. Do not use `python3 -m zipfile -t`: it
+prints the name of a corrupted member but still exits 0. Use `7zz t` for 7z, or the
+existing reader for the format, and check its exit status the same way. For a direct
+GeoTIFF/GeoPackage, inspect it with GDAL instead of treating it as an archive.
 
 List archive members and uncompressed sizes before extracting. Reject absolute paths,
 parent traversal and links escaping the new destination directory. Preserve Shapefile

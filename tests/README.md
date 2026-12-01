@@ -153,24 +153,25 @@ scenarios start with `GVB` and `geopf-raster-download` scenarios with `WMS`.
 | 2. Access | `geopf-file-download` | [DLF](geopf-file-download.md): 2 + 1 | `test_enrichment.py` (catalogue pages), `test_download_transfers.py` | `test_live.py`, `test_live_enrichment.py` |
 | 2. Access | `geopf-geocoding` | [GEO](geopf-geocoding.md): 6 + 1 | `test_enrichment.py` (review policy), `test_split_csv.py` | `test_live.py` (address, CSV, reverse, parcel) |
 | 2. Access | `geopf-raster-download` | [WMS](geopf-raster-download.md): 5 + 1 | — | `test_live.py` (WMTS, WMS-R) |
-| 2. Access | `geopf-wfs-download` | [WFS](geopf-wfs-download.md): 7 + 1 | `test_enrichment.py` (export completeness) | `test_live.py`, `test_live_enrichment.py` (paging) |
-| 2. Access | `geoserver-cql-filter` | [CQL](geoserver-cql-filter.md): 4 + 2 | `test_cql_requests.py` | `test_live_enrichment.py` (real ECQL) |
+| 2. Access | `geopf-wfs-download` | [WFS](geopf-wfs-download.md): 7 + 1 | `test_enrichment.py` (export completeness, documented `INTERSECTS` box count) | `test_live.py`, `test_live_enrichment.py` (paging, documented box count) |
+| 2. Access | `geoserver-cql-filter` | [CQL](geoserver-cql-filter.md): 4 + 2 | `test_cql_requests.py` | `test_live_enrichment.py` (real ECQL, axis order) |
 | 3. Prepare | `crs-reprojection-france` | [CRS](crs-reprojection-france.md): 5 + 1 | `test_workflows.py` | — |
 | 3. Prepare | `gdal-raster-processing` | [RAS](gdal-raster-processing.md): 6 + 1 | `test_workflows.py`, `test_raster_quality.py` | — |
 | 3. Prepare | `gdal-vector-processing` | [GVB](gdal-vector-processing.md): 4 + 2 | `test_gdal_vector.py` | — |
 | 3. Prepare | `geodata-intake` | [INT](geodata-intake.md): 2 + 1 | `test_raster_quality.py` (intake recipes) | — |
 | 3. Prepare | `vector-data-quality` | [VDQ](vector-data-quality.md): 3 + 2 | `test_vector_quality.py` | — |
+| 3. Prepare | `mapshaper-simplify` | [MS](mapshaper-simplify.md): 4 + 2 | `test_mapshaper.py` | — |
 | 4. Analyze | `geopandas-vector-analysis` | [GPD](geopandas-vector-analysis.md): 4 + 1 | `test_geopandas.py` | — |
-| 4. Analyze | `geopf-altimetry` | [ALT](geopf-altimetry.md): 2 + 2 | `test_enrichment.py` (joins, missing values) | `test_live_enrichment.py` |
+| 4. Analyze | `geopf-altimetry` | [ALT](geopf-altimetry.md): 2 + 2 | `test_enrichment.py` (joins, missing values, POST batches) | `test_live_enrichment.py` |
 | 4. Analyze | `geopf-routing` | [RTE](geopf-routing.md): 2 + 1 | `test_enrichment.py` (GeoJSON export) | `test_live.py`, `test_live_enrichment.py` |
 | 4. Analyze | `geospatial-descriptive-statistics` | [GDS](geospatial-descriptive-statistics.md): 2 + 2 | `test_geospatial_descriptive_statistics.py`, `test_minimal_dependencies.py` | — |
 | 4. Analyze | `spatial-aggregation` | [SPA](spatial-aggregation.md): 2 + 2 | `test_spatial_aggregation.py` | — |
 | 5. Publish | `map-illustration` | [MAP](map-illustration.md): 4 + 3 | `test_map_illustration.py`, `test_minimal_dependencies.py`, `test_qgis_map_illustration.py` (needs PyQGIS) | — |
-| 5. Publish | `mapshaper-simplify` | [MS](mapshaper-simplify.md): 4 + 2 | `test_mapshaper.py` | — |
 | 5. Publish | `qgis-layer-styling` | [QLS](qgis-layer-styling.md): 2 + 1 | `test_qgis_layer_styling.py` (needs PyQGIS) | — |
 | 5. Publish | `qgis-project-builder` | [QPB](qgis-project-builder.md): 2 + 1 | `test_qgis_project_builder.py` (needs PyQGIS) | — |
 | 6. Workflows | `municipality-building-profile` | [MBP](municipality-building-profile.md): 3 + 3 | `test_municipality_building_profile.py` (GeoPandas) | — |
 | 6. Workflows | `terrain-elevation-screening` | [TES](terrain-elevation-screening.md): 3 + 2 | `test_terrain_elevation_screening.py` (GDAL recipes) | — |
+| 6. Workflows | `large-vector-statistics-map` | [LVM](large-vector-statistics-map.md): 3 + 3 | `test_large_vector_statistics_map.py` | — |
 
 `geopf-service-selection` and `geopf-raster-download` have no offline test: their value is
 advice and remote requests, so only the live tests and the agent scenarios exercise them.
@@ -190,10 +191,11 @@ representative workflows, not every documented command.
 | [test_gdal_vector.py](test_gdal_vector.py) | `gdal-vector-processing` | `ogr2ogr` recipes on a CP1252 Shapefile without `.cpg` (encoding detection, suspicious characters), GeoPackage layer addition and silent replacement, field selection, clipping in a stated CRS, CSV points, RFC 7946, Shapefile field laundering, SQL, dissolve, merge and split; `gdal vector` examples on GDAL ≥ 3.12. With GDAL 3.13.0 to 3.13.3, `-where` with `-select` on a GeoPackage keeps every field. |
 | [test_geopandas.py](test_geopandas.py) | `geopandas-vector-analysis` | Spatial joins (boundaries, unmatched and multiple matches), metric nearest joins and buffers, overlay areas, CRS and format round trips with nullable fields and string IDs, zonal statistics attached by position with filtered or repeated indices. Actual raster CRS discovery across UTM, Réunion and custom feet; zero/nodata/outside distinction and refusal of either missing source CRS. Dependencies are checked per route. |
 | [test_vector_quality.py](test_vector_quality.py) | `vector-data-quality` | Null, empty and invalid geometries kept apart, repair methods, quarantine, duplicates, suspicious valid geometries, severity report, coverage overlaps and gaps on the VDQ-03 fixture; `gdal vector check-geometry`/`check-coverage` on GDAL ≥ 3.12. |
+| [test_large_vector_statistics_map.py](test_large_vector_statistics_map.py) | `large-vector-statistics-map` | Reference areas/densities, string IDs, reordered/missing/duplicate join keys, custom WKT/feet, PNG artifact and optional Mapshaper integration; small fixtures, no large-data benchmark. |
 | [test_mapshaper.py](test_mapshaper.py) | `mapshaper-simplify` | Percentage and metric simplification, small-feature retention, shared borders across layers, TopoJSON arcs, CRS and attributes kept. |
-| [test_enrichment.py](test_enrichment.py) | `geopf-wfs-download`, `geopf-geocoding`, `geopf-file-download`, `geopf-altimetry`, `geopf-routing` | The bundled scripts and recipes: WFS export completeness (missing or repeated pages, duplicate IDs), geocoding review policy (including the GEO-06 fixture), Atom catalogue pages, elevation joins (including the ALT-02 fixtures), route and isochrone export. |
+| [test_enrichment.py](test_enrichment.py) | `geopf-wfs-download`, `geopf-geocoding`, `geopf-file-download`, `geopf-altimetry`, `geopf-routing` | The bundled scripts and recipes: WFS export completeness (missing or repeated pages, duplicate IDs, the documented `INTERSECTS` box count against `ogr2ogr -spat` on a fixture with an envelope-only outline), geocoding review policy (including the GEO-06 fixture), Atom catalogue pages, elevation joins (including the ALT-02 fixtures), 6,000 elevation points posted in two batches to a loopback server that refuses long URLs, route and isochrone export. |
 | [test_split_csv.py](test_split_csv.py) | `geopf-geocoding` | `split_csv.py`: record and byte limits, BOM, multiline and quoted fields, leading zeros, malformed input, existing files kept. |
-| [test_download_transfers.py](test_download_transfers.py) | `geopf-file-download` | Real `curl` downloads against a loopback archive server: integrity, byte-exact resume, refusal to append a changed edition. |
+| [test_download_transfers.py](test_download_transfers.py) | `geopf-file-download` | Real `curl` downloads against a loopback archive server: integrity, byte-exact resume, refusal to append a changed edition. The documented ZIP check exits non-zero on a CRC mismatch, a truncated archive or bytes before the first member. |
 | [test_cql_requests.py](test_cql_requests.py) | `geoserver-cql-filter` | The documented `curl` commands against a local recorder: parameter encoding, EWKT kept, WFS sampling, WMS layer order. Does not validate ECQL parsing on a real GeoServer. |
 | [test_apicarto.py](test_apicarto.py) | `apicarto-query` | The paging script and documented requests against a loopback server: `_start` paging, POSTed geometries, repeated IDs, changing or incomplete counts, errors with HTTP 200, 400 or 500, existing outputs kept. |
 | [test_geospatial_descriptive_statistics.py](test_geospatial_descriptive_statistics.py) | `geospatial-descriptive-statistics` | `summarize.py` on known values: missing, infinite and invalid numbers, empty and single-value columns, string categories with leading zeros, bad column selection, CLI round trip without overwrite, geometry areas in a metric CRS with a geographic CRS refused (GeoPandas). |
@@ -247,7 +249,7 @@ GEOSKILLS_LIVE=1 python3 -m unittest discover -s tests -p 'test_live*.py' -v
 | File | What it sends |
 | --- | --- |
 | [test_live.py](test_live.py) | The eight addresses of `data/adresses.csv` to the public geocoder, three reverse-geocoding points and a cadastral parcel; small WFS, WMS and WMTS extracts; WFS, navigation and download-catalogue discovery. |
-| [test_live_enrichment.py](test_live_enrichment.py) | An advertised Atom page, two elevation points, a 20-sample profile, a short pedestrian route, a five-minute isochrone, three communes with one feature per WFS page, real ECQL attribute and BBOX predicates and a malformed filter. |
+| [test_live_enrichment.py](test_live_enrichment.py) | An advertised Atom page, two elevation points, a 1,000-point elevation batch sent by POST, a 20-sample profile, a short pedestrian route, a five-minute isochrone, three communes with one feature per WFS page, a BD TOPO building box (DescribeFeatureType, `INTERSECTS` and `BBOX` hits, a `-spat` export of about 200 buildings), real ECQL attribute and BBOX predicates, EWKT and plain WKT axis-order probes and a malformed filter. |
 | [test_live_apicarto.py](test_live_apicarto.py) | The API Carto module description, an unpadded parcel code (HTTP 400 expected), every Saint-Mandé parcel in pages of 500, both Natura 2000 networks at a point, an urban-planning zone. |
 
 Network or service failures are failures, never silent passes. The calls have timeouts

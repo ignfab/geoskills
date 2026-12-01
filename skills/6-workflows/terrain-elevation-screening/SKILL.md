@@ -28,7 +28,7 @@ yourself.
 ## Prerequisites
 
 Check `gdalinfo --version`, `ogrinfo --version`, `gdaldem --help`,
-`gdal_calc.py --help` and `gdal_polygonize.py --help`.
+`gdal_calc.py --help`, `gdal_polygonize.py --help` and `python3 --version`.
 Use GDAL ≥ 3.3 with matching Python bindings and NumPy. If missing, give the user
 `sudo apt install gdal-bin python3-gdal python3-numpy` (Debian/Ubuntu) to run themselves.
 Online discovery also needs `curl` (user-run command: `sudo apt install curl`).
@@ -54,13 +54,17 @@ Online discovery also needs `curl` (user-run command: `sudo apt install curl`).
    Use `crs-reprojection-france` for an appropriate projected metre CRS or a justified
    vertical conversion. A horizontal reprojection alone does not establish matching
    height references. Prepare one common grid with `gdal-raster-processing` if needed.
-   Preserve an already suitable requested/source grid; Lambert-93 is only a conditional
+   Preserve an already suitable requested/source grid, whatever its origin; change the
+   cell size only when requested or required (for example by a reprojection), checking
+   the origin before `-tap` as in [source selection](references/sources.md). Lambert-93 is only a conditional
    metropolitan-France fallback. This recipe's metre requirement is for slope/area units,
    not a required EPSG code. Keep a separate requested delivery CRS explicit.
 5. Run the [local processing recipe](references/local-processing.md) in a new output
-   directory, in the foreground. It clips elevations, optionally derives slope before
-   clipping, applies explicit thresholds and vectorizes selected cells with four-neighbour
-   connectivity. Nodata stays unknown; zero and negative altitudes can be valid.
+   directory, in the foreground. It clips elevations to whole cells of the DEM grid, never
+   re-snapped with `-tap`, which shifts values when the origin is not a multiple of the
+   cell size. It optionally derives slope before clipping, applies explicit thresholds and
+   vectorizes selected cells with four-neighbour connectivity. Nodata stays unknown; zero
+   and negative altitudes can be valid.
 6. Deliver the actual outputs and report. For a requested map, optionally use
    `qgis-layer-styling` and `qgis-project-builder`; finish the data delivery if QGIS is
    unavailable. Label the polygons **terrain-screening candidates**.
@@ -78,10 +82,11 @@ Actual assessment remains with the qualified pilot/operator using current site e
 ## Validate the output
 
 Reopen the rasters and GeoPackage. Verify the expected projected CRS, identical raster
-grids, AOI extent, metre elevations, degree/percent slope convention and mask values
-(`1` selected, `0` rejected, `255` unknown/outside). Check finite valid values and plausible
-elevation ranges for the source and territory. Count cells inside the AOI separately from
-outside cells, then reconcile selected + rejected + unknown with the AOI cell count.
+grids aligned on the DEM's cells, AOI extent, metre elevations, degree/percent slope
+convention and mask values (`1` selected, `0` rejected, `255` unknown/outside). Check
+finite valid values and plausible elevation ranges for the source and territory. Count
+cells inside the AOI separately from outside cells, then reconcile selected + rejected +
+unknown with the AOI cell count.
 When slope is used, report its extra unknown border and nodata neighbourhoods separately.
 Check polygons lie within the AOI, preserve holes, and satisfy any area limit. Before
 vector clipping, selected area equals cell count × cell area; clipping can reduce it.

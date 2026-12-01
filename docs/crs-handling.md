@@ -39,9 +39,11 @@ unsuitable for the location or requested measurement.
   slope/area recipe. Any suitable projected metre CRS can be used; source and requested
   delivery CRSs can differ. Reuse an already suitable grid.
 - The map helper keeps the source CRS unless `--crs` is supplied. Static maps support
-  projected linear units (converted for the metre scale bar) and geographic coordinates
-  (without a misleading linear scale bar). The Leaflet route transforms its data to
-  longitude/latitude and retains its documented extent limits.
+  projected linear units (converted for a metre scale bar, drawn only where the scale
+  factor stays within 1 % of 1 over the map, so not in Web Mercator in metropolitan France)
+  and geographic coordinates (a degree of longitude drawn cos(mid-latitude) times as long
+  as a degree of latitude, without a misleading linear scale bar). The Leaflet route transforms its data to longitude/latitude and
+  retains its documented extent limits.
 - QGIS projects use the manifest's project CRS, including custom WKT definitions, and
   validate full CRS definitions after reopening.
 

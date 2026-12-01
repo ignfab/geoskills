@@ -30,11 +30,14 @@ missing values need a separate treatment from zero. The helper uses continuous V
 with missing values in grey. It does not invent categories or meaningful thresholds.
 
 Use a justified display CRS, preserving a suitable requested/input/project CRS. A projected
-CRS supports a grid-distance scale bar after converting its linear units; geographic maps
-need a geodesic scale or no bar. EPSG:3857 is a web display projection, not a general
-measurement CRS. Do not add a decorative north
-arrow that misrepresents grid versus true north. A title, readable legend and source/date
-usually matter more than ornamental frames, graticules or a detailed basemap.
+CRS supports a scale bar, after converting its linear units, only where its scale factor
+stays close to 1 over the whole map; the helper requires 1 % and otherwise omits the bar.
+Geographic maps need a geodesic scale or no bar. EPSG:3857 is a web display projection,
+not a general measurement CRS: its scale factor ranges from about 1.3 (Corsica) to 1.6
+(the north) in metropolitan France. Do
+not add a decorative north arrow that misrepresents grid versus true north. A title,
+readable legend and source/date usually matter more than ornamental frames, graticules
+or a detailed basemap.
 
 ## Reduce size in this order
 

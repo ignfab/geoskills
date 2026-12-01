@@ -115,7 +115,7 @@ their licence, their maintenance and what they can execute before connecting the
 | --- | --- | --- | --- |
 | [geopf-service-selection](../skills/1-discover/geopf-service-selection/README.md) | Geocontext | Answers that need no file: a place, an elevation, what lies at a point, a count or attributes of a WFS type | Choosing a service for file exports, bulk data, rasters, profiles and routes |
 | [bdtopo-schema-guide](../skills/1-discover/bdtopo-schema-guide/README.md) | Geocontext | The properties of a WFS type (names, types, allowed values) from the schema catalogue bundled with the server | The versioned model, its revision and special values; the live service schema |
-| [geopf-wfs-download](../skills/2-access/geopf-wfs-download/README.md) | Geocontext | Finding the layer and its fields; the expected count; answers without a file | Confirming the fields on the service; every download and conversion, with `ogr2ogr` |
+| [geopf-wfs-download](../skills/2-access/geopf-wfs-download/README.md) | Geocontext | Finding the layer and its fields; the expected order of magnitude of the count; answers without a file | Confirming the fields on the service; the exact count of a box (`INTERSECTS`) for completeness; every download and conversion, with `ogr2ogr` |
 | [apicarto-query](../skills/2-access/apicarto-query/README.md) | Geocontext | Parcel, planning zone, easements or administrative units at or near one point, with the distance | Areas, codes, complete listings, protected areas, RPG parcels, file outputs |
 | [geopf-geocoding](../skills/2-access/geopf-geocoding/README.md) | Geocontext | Locating one place or address | CSV files, reverse geocoding, parcels, filters, scores, quality review |
 | [geodata-intake](../skills/3-prepare/geodata-intake/README.md) | PostGIS | Inventory of a database: tables, geometry types, SRIDs | Inventory of files |
@@ -130,6 +130,7 @@ their licence, their maintenance and what they can execute before connecting the
 | [qgis-project-builder](../skills/5-publish/qgis-project-builder/README.md) | QGIS | Listing the layers already open; on request and after agreement, opening the finished project | Building and verifying the project file with the helper |
 | [municipality-building-profile](../skills/6-workflows/municipality-building-profile/README.md) | Geocontext | Identifying the municipality and the building layer; a count to cross-check the helper's selected count | Downloading the buildings, their completeness evidence and the portrait |
 | [terrain-elevation-screening](../skills/6-workflows/terrain-elevation-screening/README.md) | Geocontext | Identifying a named municipality; an indicative spot-check of a few elevations | The DEM, the screening and the candidate polygons |
+| [large-vector-statistics-map](../skills/6-workflows/large-vector-statistics-map/README.md) | PostGIS | Metadata, filtered counts and aggregates when inputs already live in the connected database | Mapshaper simplification, file joins, validation and rendering; local input analysis |
 
 The other skills (`geopf-file-download`, `geopf-raster-download`, `geoserver-cql-filter`,
 `crs-reprojection-france`, `gdal-vector-processing`, `gdal-raster-processing` and

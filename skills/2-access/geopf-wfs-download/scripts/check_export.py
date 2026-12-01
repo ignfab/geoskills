@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Check a GeoPackage export against WFS hits collected with the same filter."""
+"""Check a GeoPackage export against WFS hits counted with the export's own filter.
+
+Counts must be equal. For an ogr2ogr -spat box, count with INTERSECTS on that box: a BBOX
+count compares envelopes and can exceed a correct export.
+"""
 import argparse
 import json
 from pathlib import Path

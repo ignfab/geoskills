@@ -29,8 +29,8 @@ often prefixed `mcp__geocontext__`), use it first:
   buildings intersecting the municipality. Use it as a cross-check of the helper's
   selected count: it matched exactly on Saint-Mandé on 2026-11-13 (1,741), leaving out the
   3 buildings that only touch the boundary. Report both numbers. It is not the
-  completeness evidence of the bounding-box extract, which needs a count for the same
-  filter.
+  completeness evidence of the bounding-box extract, which needs a WFS count of the same
+  box with `INTERSECTS`, as `geopf-wfs-download` explains.
 
 Tool and parameter names differ in Geocontext 0.9 (`gpf_wfs_search_types`,
 `gpf_wfs_describe_type`, `gpf_wfs_get_features` with `result_type: "hits"` and

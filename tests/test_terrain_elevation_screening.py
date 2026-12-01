@@ -3,6 +3,7 @@ from collections import Counter
 import json
 import os
 import shutil
+import subprocess
 import unittest
 
 from skill_examples import read_example
@@ -23,12 +24,16 @@ class TerrainScreeningTests(GDALCase):
                 raise RuntimeError(message)
             raise unittest.SkipTest(message)
 
-    def prepare(self, rows=None, aoi=None):
+    def prepare(self, rows=None, aoi=None, corner=None):
         source = DATA / "terrain_screening.asc"
-        if rows is not None:
+        if rows is not None or corner is not None:
+            lines = source.read_text().splitlines()
+            if corner is not None:  # move the lower-left corner; cells stay 10 m
+                lines[2:4] = [f"xllcorner {corner[0]}", f"yllcorner {corner[1]}"]
+            if rows is not None:
+                lines[6:] = [" ".join(map(str, row)) for row in rows]
             source = self.output / "source.asc"
-            header = (DATA / "terrain_screening.asc").read_text().splitlines()[:6]
-            source.write_text("\n".join(header + [" ".join(map(str, row)) for row in rows]) + "\n")
+            source.write_text("\n".join(lines) + "\n")
         # Assignment is authorized by the fixture metadata, not guessed from its location.
         self.run_tool("gdal_translate", "-a_srs", "EPSG:2154", "-ot", "Float32",
                       source, "dem_metric.tif")
@@ -48,9 +53,13 @@ class TerrainScreeningTests(GDALCase):
         self.recipe("## Optional slope mask" if slope else "## Altitude-only mask")
         self.recipe("## Candidate polygons")
 
-    def values(self, name):
+    def cells(self, name):
+        """(x, y, value) of each cell centre, row by row from the top."""
         xyz = self.run_tool("gdal_translate", "-of", "XYZ", name, "/vsistdout/")
-        return [float(line.split()[-1]) for line in xyz.splitlines()]
+        return [tuple(map(float, line.split())) for line in xyz.splitlines()]
+
+    def values(self, name):
+        return [value for _, _, value in self.cells(name)]
 
     def candidates(self):
         # GeoJSON here retains projected coordinates; no RFC 7946 transformation requested.
@@ -106,6 +115,77 @@ class TerrainScreeningTests(GDALCase):
         # Horn slope on the 100 m step across 10 m cells: atan(5), in degrees.
         self.assertAlmostEqual(self.values("slope.tif")[3 * 7 + 3], 78.69007, places=4)
         self.assertEqual(self.values("slope.tif")[5 * 7 + 1], -9999)
+        self.check_grids()
+
+    def prepare_half_cell_shift(self):
+        # ASC tiles often have corners offset by half a cell, and extracts start where their
+        # request did: move the fixture and its AOI 5 m west and south, off the 10 m multiples.
+        aoi = json.loads((DATA / "terrain_screening_aoi.geojson").read_text())
+        geometry = aoi["features"][0]["geometry"]
+        geometry["coordinates"] = [[[x - 5, y - 5] for x, y in ring]
+                                   for ring in geometry["coordinates"]]
+        self.prepare(aoi=aoi, corner=(649995, 6859995))
+
+    def bounds(self, feature):
+        xs, ys = zip(*feature["geometry"]["coordinates"][0])
+        return min(xs), min(ys), max(xs), max(ys)
+
+    def run_clip(self, prefix="", env=None):
+        code = prefix + read_example(REFERENCE, "## Clip elevations", language="bash")
+        return subprocess.run(["bash", "-eu", "-c", code], capture_output=True, text=True,
+                              env=self.env if env is None else env, cwd=self.output, timeout=60)
+
+    def test_clip_reads_a_shell_variable_that_is_not_exported(self):
+        self.prepare()
+        env = {key: value for key, value in self.env.items() if key != "RES_M"}
+        result = self.run_clip("RES_M=10\n", env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        info = json.loads(self.run_tool("gdalinfo", "-json", "elevation.tif"))
+        self.assertEqual(info["size"], [7, 7])
+
+    def test_aoi_in_another_crs_stops_the_clip(self):
+        # The window comes from the AOI extent read in the DEM's CRS: an AOI left in
+        # EPSG:4326 must stop the recipe, not produce an empty or misplaced clip.
+        self.prepare()
+        self.run_tool("ogr2ogr", "-t_srs", "EPSG:4326", "-nln", "aoi", "aoi_wgs84.gpkg",
+                      "aoi_metric.gpkg", "aoi")
+        os.replace(self.output / "aoi_wgs84.gpkg", self.output / "aoi_metric.gpkg")
+        result = self.run_clip()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not overlap dem_metric.tif", result.stderr)
+        self.assertFalse((self.output / "elevation.tif").exists())
+
+    def test_half_cell_origin_keeps_each_value_at_its_coordinates(self):
+        self.prepare_half_cell_shift()
+        self.screen()
+        info = json.loads(self.run_tool("gdalinfo", "-json", "elevation.tif"))
+        self.assertEqual((info["geoTransform"], info["size"]),
+                         ([649995, 10, 0, 6860065, 0, -10], [7, 7]))
+        # Every source cell, no row or column lost, at its own centre: x = 650000 + 10 * col.
+        rows = (DATA / "terrain_screening.asc").read_text().splitlines()[6:]
+        self.assertEqual(self.cells("elevation.tif"),
+                         [(650000 + 10 * col, 6860060 - 10 * row, float(value))
+                          for row, line in enumerate(rows)
+                          for col, value in enumerate(line.split())])
+        self.assertEqual(Counter(self.values("selection.tif")), {1: 27, 0: 21, 255: 1})
+        feature, = self.candidates()
+        self.assertAlmostEqual(feature["properties"]["area_m2"], 2700)
+        # The 100 -> 200 m step stays at x = 650035, the source cell boundary.
+        self.assertEqual(self.bounds(feature), (649995, 6859995, 650035, 6860065))
+        self.check_grids()
+
+    def test_half_cell_origin_moves_the_slope_screen_by_the_same_half_cell(self):
+        self.prepare_half_cell_shift()
+        self.env["MIN_AREA_M2"] = "500"
+        self.screen(slope=True)
+        self.assertEqual(Counter(self.values("selection.tif")), {1: 8, 0: 16, 255: 25})
+        feature, = self.candidates()
+        self.assertAlmostEqual(feature["properties"]["area_m2"], 800)
+        # Unshifted, the candidate spans 650010-650030 x 6860010-6860060.
+        self.assertEqual(self.bounds(feature), (650005, 6860005, 650025, 6860055))
+        x, y, slope = self.cells("slope.tif")[3 * 7 + 3]
+        self.assertEqual((x, y), (650030, 6860030))
+        self.assertAlmostEqual(slope, 78.69007, places=4)
         self.check_grids()
 
     def test_empty_selection_retains_output_schema_and_crs(self):

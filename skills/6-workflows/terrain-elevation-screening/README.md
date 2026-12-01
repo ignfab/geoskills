@@ -42,10 +42,10 @@ outside this skill: a terrain DEM does not establish them.
   criterion. Cells touching only at a corner do not form one candidate, holes are kept and
   nodata is never filled or selected; zero and negative altitudes can be valid.
 - Checks before reporting: rasters and GeoPackage reopened; projected CRS, identical
-  raster grids, AOI extent, meter elevations, slope unit and mask codes verified. Selected,
-  rejected and unknown cells reconcile with the AOI cell count (outside cells counted
-  separately); the extra unknown border of a slope screen is reported on its own; polygons
-  lie within the AOI and satisfy any area limit.
+  raster grids aligned on the DEM's cells, AOI extent, meter elevations, slope unit and
+  mask codes verified. Selected, rejected and unknown cells reconcile with the AOI cell
+  count (outside cells counted separately); the extra unknown border of a slope screen is
+  reported on its own; polygons lie within the AOI and satisfy any area limit.
 - An empty selection with valid coverage is a valid result (empty layer, CRS kept); an
   all-nodata AOI is reported as insufficient data. Criteria are never relaxed to get a
   result.
@@ -57,8 +57,9 @@ outside this skill: a terrain DEM does not establish them.
 ## Requirements
 
 - GDAL ≥ 3.3 with matching Python bindings and NumPy. Check with `gdalinfo --version`,
-  `ogrinfo --version`, `gdaldem --help`, `gdal_calc.py --help` and
-  `gdal_polygonize.py --help`. On Debian/Ubuntu the user can run
+  `ogrinfo --version`, `gdaldem --help`, `gdal_calc.py --help`,
+  `gdal_polygonize.py --help` and `python3 --version` (the clip window script uses only
+  the standard library). On Debian/Ubuntu the user can run
   `sudo apt install gdal-bin python3-gdal python3-numpy`.
 - Online discovery also needs curl (`sudo apt install curl`). It reads the capabilities of
   the Géoplateforme download service at `https://data.geopf.fr/telechargement/capabilities`;
@@ -90,22 +91,25 @@ The whole family installs with `npx skills add https://github.com/ignfab/geoskil
 > summary in `output/terrain/`, without network access or changes to the sources.
 
 Expected: 49 AOI cells, 48 valid elevations; the mask has 27 selected, 21 rejected and
-1 unknown cell, for a selected area of 2,700 m². The elevation clip and altitude-only
-mask of the local processing recipe, with `RES_M`, `Z_MIN_M` and `Z_MAX_M` set to the
-verified cell size and the user's bounds:
+1 unknown cell, for a selected area of 2,700 m². The local processing recipe first checks
+that the DEM has square cells of the verified size `RES_M` and writes `clip_grid.opt`, the
+AOI extent widened to whole cells of the DEM's own grid. It never re-snaps that grid with
+`-tap`, which would shift a DEM whose origin is not a multiple of the cell size, such as
+an ASC tile with a half-cell corner. It then clips the elevations and applies the
+altitude-only mask, with `Z_MIN_M` and `Z_MAX_M` set to the user's bounds:
 
 ```bash
 export GDAL_PAM_ENABLED=NO
-gdalwarp -cutline aoi_metric.gpkg -cl aoi -crop_to_cutline \
-  -tr "$RES_M" "$RES_M" -tap -r near -ot Float32 -dstnodata -9999 \
-  -co COMPRESS=DEFLATE dem_metric.tif elevation.tif
+# clip_grid.opt is written by the script in references/local-processing.md
+gdalwarp --optfile clip_grid.opt -cutline aoi_metric.gpkg -cl aoi -r near -ot Float32 \
+  -dstnodata -9999 -co COMPRESS=DEFLATE dem_metric.tif elevation.tif
 gdal_calc.py -A elevation.tif \
   --calc="(A >= $Z_MIN_M) & (A <= $Z_MAX_M)" \
   --type=Byte --NoDataValue=255 --co=COMPRESS=DEFLATE --outfile=selection.tif
 ```
 
-The optional slope mask, candidate polygons and coverage checks follow in
-[references/local-processing.md](references/local-processing.md).
+The script that writes `clip_grid.opt`, the optional slope mask, candidate polygons and
+coverage checks follow in [references/local-processing.md](references/local-processing.md).
 
 ## Contents
 
@@ -122,7 +126,7 @@ The optional slope mask, candidate polygons and coverage checks follow in
 - Offline: [test_terrain_elevation_screening.py](../../../tests/test_terrain_elevation_screening.py)
   runs the documented GDAL recipes on synthetic fixtures (inclusive bounds, slope, empty
   and all-nodata selections, negative elevations, holes, diagonal cells, clipping before
-  the area filter). No live test.
+  the area filter, a DEM whose origin is offset by half a cell). No live test.
 
 ## Related skills
 
