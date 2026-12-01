@@ -69,15 +69,19 @@ resource, not a coloured relief image.
 
 ## Workflow
 
-1. Identify the deliverable, area, volume, CRS/format and access requirements. Use the
-   table to choose a service; compare bulk downloads/extraction before nationwide WFS.
+1. Identify the deliverable (display or analysis, files, coordinates, calculation or
+   validation), area, volume, CRS/format and access; ask only about missing choices that
+   change the service. Use the table to choose a service; compare bulk downloads and
+   extraction before nationwide WFS.
 2. Read the relevant reference and current official schema. Discover layers, fields,
    resources, formats, CRSs, coverage and limits; check dataset licence/access separately.
    Do not infer availability from an endpoint alone.
 3. Hand off to an available `geopf-wfs-download`, `geopf-raster-download`, `geopf-geocoding`,
    `geopf-file-download`, `geopf-altimetry`, `geopf-routing` or `apicarto-query`.
    WMS-V/TMS are in the delivery reference; other services use their official schema.
-   Do not install missing skills. An overview alone needs no data request.
+   Do not install missing skills.
+4. Return the service, expected output, discovery URL, access/volume caveats and the next
+   skill or official guide. An overview alone needs no data request.
 
 ## Minimal discovery commands
 

@@ -13,8 +13,9 @@ problem is a missing, wrong or unsuitable CRS rather than bad geometry.
 
 ## MCP servers
 
-Optional. For a layer already in a connected PostGIS database, read the server's tool
-list and schemas, then audit there first: geometry/SRID metadata, nulls, empties,
+Optional. For a layer already in a connected PostGIS database (a server whose name or
+tools mention `postgis`, `postgres` or `sql`), read the server's tool list and schemas,
+then audit there first: geometry/SRID metadata, nulls, empties,
 `ST_IsValid`/`ST_IsValidReason` and duplicate IDs. Bound exploratory queries with `LIMIT`.
 Run read-only queries: `SELECT` without `INTO`, and no function that changes data, schema or SRID.
 
@@ -89,7 +90,8 @@ print("Outside the CRS area of use:", outside_crs_area)
 
 `None` means unavailable (for example custom WKT): use the documented extent/control
 points, never substitute EPSG:2154. Antimeridian areas need wrap-aware checks. An extent
-outside the CRS area suggests a CRS error; a control feature can also reveal swapped axes.
+outside the CRS area suggests a wrong CRS: use `crs-reprojection-france` before repair or
+measurement. A control feature can also reveal swapped axes.
 
 Keep nulls (no value) separate from empties (no coordinates). Inspect invalidity reasons
 before repair; strip their coordinate suffix only when counting reasons:

@@ -31,7 +31,7 @@ outside this skill: a terrain DEM does not establish them.
 
 ## What you get
 
-A new directory with `elevation.tif` (nodata −9999), `selection.tif` (1 selected,
+A new directory with `elevation.tif` (nodata `-9999`), `selection.tif` (1 selected,
 0 rejected, 255 unknown/outside), optional `slope.tif`, and `candidates.gpkg` with
 `area_m2`. Polygons follow the exact AOI, retain holes and use edge-connected cells.
 A report records source/date, vertical reference, requested thresholds/operators,
