@@ -31,22 +31,14 @@ mixes analysis steps; for one-shot conversions and downloads the CLI is often en
 
 ## What you get
 
-- A new output file (GeoPackage recommended, or GeoParquet, Shapefile, RFC 7946 GeoJSON),
-  reopened and checked for a non-zero count, CRS, bounds, geometry types and required
-  fields. An empty result is investigated, not reported as a successful analysis.
-- For spatial joins: unmatched features and multiple matches per source feature are
-  reported, and a source identifier is preserved before joining (a left join can add rows).
-- Areas, buffers and distances computed in a suitable projected CRS with explicit unit
-  conversions, with magnitudes compared with the source. Preserve a suitable requested or
-  existing CRS; EPSG:2154 is a fallback for applicable mainland-France tasks.
-- For zonal statistics: valid pixel counts and plausible values checked, results attached
-  by position so repeated indices cannot multiply rows.
-- A report of source and edition/access date when known, output path and format, CRS and
-  units, extent and counts, processing choices and checks, with failed checks, warnings
-  and checks not performed kept separate.
-- The skill does not present a single bounded WFS response (`COUNT`) or a `max_features`
-  read as a complete dataset, and does not assign a missing CRS without confirming it from
-  metadata or a known control point.
+A new vector file, reopened and checked for counts, CRS, bounds, geometry types,
+required fields and plausible magnitudes. Empty results are investigated.
+Spatial joins preserve source IDs and report unmatched/multiple matches; zonal statistics
+check valid pixels and attach results by position, avoiding repeated-index multiplication.
+
+Measurements use a suitable projected CRS and explicit units; missing CRS is never guessed.
+Reports include source/date, methods, outputs and failed/unperformed checks. A bounded WFS
+response or `max_features` read is always identified as partial.
 
 ## Requirements
 

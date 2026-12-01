@@ -22,20 +22,15 @@ polygon complexity warrants simplification; it does not reduce the number of obj
 
 ## What you get
 
-- A statistical table and a separate display layer joined by unique string IDs, with
-  reference areas/denominators preserved; a PNG by default, or requested HTML.
-- A report separating feature counts, vertex counts and measured file bytes; source
-  filters, aggregation choices, CRS/units, simplification settings and source edition.
-- Reopened exports, checked ID sets/indicator values, reconciled totals, plausible
-  magnitudes and bounds, valid geometry, shared borders and part/hole/displacement checks.
-- Visual inspection of the actual map, including small features and legend readability;
-  browser checks and external-resource disclosure for HTML. Failed and unperformed
-  checks are explicit. Source data stay unchanged.
+A statistical table, a separate display layer joined by unique string IDs and a PNG
+(or requested HTML). Reference areas/denominators stay unchanged. The report separates
+features, vertices and bytes, and records source/date, filters, methods, CRS and units.
 
-Geometry-based statistics use reference geometry. If the user explicitly requests
-approximate analysis on simplified geometry, the workflow compares the requested
-indicators with reference results before claiming equivalence. It makes no unmeasured
-performance claim: the local recipe requires a bounded subset that fits memory.
+Checks cover reopened files, ID/value agreement, reconciled totals, plausible magnitudes,
+validity, shared borders, part/hole loss and displacement. The actual map is inspected;
+HTML receives browser/resource checks. Failed/unperformed stages are explicit.
+Approximate analysis on simplified geometry requires a reference comparison. The local
+recipe needs a subset that fits memory; small fixtures establish no performance claim.
 
 ## Requirements
 

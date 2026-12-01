@@ -13,24 +13,17 @@ problem is a missing, wrong or unsuitable CRS rather than bad geometry.
 
 ## MCP servers
 
-Optional. When the layer is a table of a PostGIS database and a PostGIS MCP server is
-connected (a server giving SQL access to that database; its name or tools mention
-`postgis`, `postgres` or `sql`, and tool names differ between servers, so read the tool
-list), run the **audit** there first instead of exporting the table: count null, empty and
-invalid geometries (`ST_IsEmpty`, `ST_IsValid`), read the reasons (`ST_IsValidReason`) and
-count duplicate identifiers. Run read-only queries: `SELECT` without `INTO`, and no
-function that changes data, schema or SRID. Aggregate in the database and bound
-exploratory queries with `LIMIT`. Coverage checks between polygons (gaps, overlaps) stay
-with the workflow below, on an export supplied by the user.
+Optional. For a layer already in a connected PostGIS database, read the server's tool
+list and schemas, then audit there first: geometry/SRID metadata, nulls, empties,
+`ST_IsValid`/`ST_IsValidReason` and duplicate IDs. Bound exploratory queries with `LIMIT`.
+Run read-only queries: `SELECT` without `INTO`, and no function that changes data, schema or SRID.
 
-A repair writes data. Do it in the database only on explicit request, into a new table
-under a name you checked is unused; never drop, replace, alter or update an existing
-table, and repeat the audit on that table; otherwise ask the user for an export of the
-layer and follow the workflow below on it. For files, use the workflow below. Without such
-a server, or when a query fails, ask the user for an export and follow the workflow below;
-never ask for database credentials, and never take them from a configuration file or the
-environment to connect another way. Never install, configure or start an MCP server
-yourself.
+Database repairs require an explicit request and a new, unused table, followed by a
+repeat audit; never drop, replace, alter or update an existing table. Coverage checks
+use the file workflow. Without such a server, or when a query fails, ask for an export
+and use that workflow; never ask for database credentials or retrieve them from files or
+the environment to connect another way.
+Never install, configure or start an MCP server yourself.
 
 ## Prerequisites
 
@@ -50,15 +43,12 @@ that supports the chosen recipe; do not upgrade it for unused features.
 
 ## Audit first
 
-The examples below use Python. For a CLI-only geometry audit/repair, use `ogrinfo` for
-metadata and the [GDAL checks](references/geometry-validity.md), then repeat those checks
-on the output. Use that route only when it covers the requested checks; it does not require
-running the Python examples as well.
+For CLI-only work, inspect with `ogrinfo` and follow the [GDAL checks](references/geometry-validity.md#gdal-command-line).
+Use a route covering the requested checks; running both routes is unnecessary.
 
-List the layers with `gpd.list_layers("input.gpkg")` and read the intended layer explicitly
-when there is more than one. Inspect columns and CRS before adapting the examples: `id`
-is a placeholder for a source identifier, not a field guaranteed to exist. If no stable
-identifier exists, retain the source row position in the audit without inventing a business ID.
+For Python, discover layers with `gpd.list_layers("input.gpkg")`, then inspect fields/CRS.
+Replace `features` and `id` below with discovered names; retain source row positions if
+no stable ID exists, without inventing business IDs.
 
 ```python
 import geopandas as gpd
@@ -84,9 +74,8 @@ report = {
 print(report)
 ```
 
-If `src.crs` is `None`, stop and use `crs-reprojection-france`. Otherwise check that the
-data lie inside the area of use of their CRS (a custom CRS may have none: compare the
-bounds with the expected area instead):
+A missing CRS requires `crs-reprojection-france` before repair or measurement. Check its
+area of use when available:
 
 ```python
 outside_crs_area = None
@@ -98,17 +87,12 @@ if src.crs.area_of_use is not None:
 print("Outside the CRS area of use:", outside_crs_area)
 ```
 
-`None` means this catalogue check was unavailable, as can happen for custom WKT. Validate
-against the documented study extent/control points instead; do not substitute EPSG:2154.
-For an area crossing the antimeridian, use a wrap-aware extent check instead of this local box recipe.
+`None` means unavailable (for example custom WKT): use the documented extent/control
+points, never substitute EPSG:2154. Antimeridian areas need wrap-aware checks. An extent
+outside the CRS area suggests a CRS error; a control feature can also reveal swapped axes.
 
-Data outside that area usually have a wrong CRS: use `crs-reprojection-france` before any
-repair or measurement. This coarse check does not catch swapped longitude and latitude
-inside France; compare a known feature with its expected location.
-
-Do not merge null and empty geometries: null means no geometry value; empty means a valid
-geometry object containing no coordinates. Inspect invalidity reasons before repairing;
-`is_valid_reason()` appends the location, so strip it before counting:
+Keep nulls (no value) separate from empties (no coordinates). Inspect invalidity reasons
+before repair; strip their coordinate suffix only when counting reasons:
 
 ```python
 bad = ~src.geometry.isna() & ~src.geometry.is_valid
@@ -141,28 +125,20 @@ bad = ~clean.geometry.is_valid
 clean.loc[bad, "geometry"] = clean.geometry[bad].make_valid()
 ```
 
-`make_valid()` may turn a Polygon into a MultiPolygon or GeometryCollection. Inspect the
-result and decide whether those types fit the target schema; never discard components
-silently. Preserve and review `quarantine` rather than dropping those records unnoticed.
-For a polygon-only target, `make_valid(method="structure", keep_collapsed=False)`
-(GeoPandas ≥ 1.1) returns polygons only; a fully collapsed polygon becomes
-`POLYGON EMPTY`, so quarantine empty results again after the repair.
+Review quarantine and geometry-type changes: `make_valid()` can return MultiPolygons,
+lines or collections. Never silently discard parts. For polygon-only output,
+`make_valid(method="structure", keep_collapsed=False)` (GeoPandas ≥ 1.1) can return
+empty polygons: quarantine them again. See [repair strategies](references/geometry-validity.md).
 
-For a CLI repair where discarding lower-dimensional parts of collections is acceptable:
+When discarding lower-dimensional collection parts is acceptable:
 
 ```bash
 ogr2ogr -f GPKG repaired.gpkg input.gpkg -makevalid
 ```
 
-Unlike the Python recipe, `ogr2ogr -makevalid` removes lower-dimensional parts from
-collections (for example, a collapsed line beside a polygon). Use Python, or
-`gdal vector make-valid --keep-lower-dim` (GDAL ≥ 3.12), to retain and review every
-component before choosing the output schema.
-
-See [references/geometry-validity.md](references/geometry-validity.md) for diagnosis,
-repair strategies and suspicious valid geometries, and
-[references/attributes-and-duplicates.md](references/attributes-and-duplicates.md) for
-identifier, schema, duplicate and completeness checks.
+`ogr2ogr -makevalid` removes those parts; use Python or GDAL ≥ 3.12's
+`gdal vector make-valid --keep-lower-dim` to retain them for review.
+[Attribute checks](references/attributes-and-duplicates.md) cover schema, IDs and duplicates.
 
 ## Validate the output
 

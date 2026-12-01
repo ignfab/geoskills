@@ -30,23 +30,15 @@ unchanged and writes repairs to a new file.
 
 ## What you get
 
-- An audit that keeps null, empty and invalid geometries apart, with invalidity reasons by
-  feature, duplicates, CRS, bounds and geometry types; issue flags can be exported to CSV
-  with blocker, major and minor severity levels.
-- For a coverage, overlap pairs with their identifiers and area, and gaps found with a
-  stated `gap_width` tolerance; a thin feature on the boundary is checked before being
-  called a gap.
-- A repaired layer in a new file, plus a quarantine of null and empty records kept for
-  review rather than dropped. Every input feature ends up in one or the other.
-- Before reporting, the agent reopens the output and repeats the audit: counts reconcile
-  with the source and the quarantine, the CRS is unchanged, no geometry is null, empty or
-  invalid, and geometry types and areas (in a projected CRS) are compared with the source.
-- The agent does not repair, snap or dissolve a coverage without an explicit rule, does not
-  discard repair components silently, and does not invent a business identifier when none
-  exists. If the CRS is missing or the data lie outside its area of use, it stops and
-  points to `crs-reprojection-france`.
-- A report with features read, written and quarantined, issues by class and severity,
-  repairs applied and unresolved choices.
+An audit separating null, empty and invalid geometries, with reasons, IDs/duplicates,
+CRS/bounds, types and severity. Coverage checks report overlap pairs/areas and gaps with
+an explicit tolerance; narrow features are reviewed before being called gaps.
+
+Requested repairs produce a new layer and a quarantine for review. Reopened outputs are
+re-audited: repaired plus quarantined counts reconcile with input, CRS is preserved, and
+validity, types and projected areas are compared. No silent component loss or invented
+business IDs; coverage repair needs an explicit rule. Missing/suspect CRS is resolved
+before repair. The report lists changes, failures and unresolved choices.
 
 ## Requirements
 

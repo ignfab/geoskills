@@ -13,36 +13,26 @@ longitude/latitude, with `numberMatched` and `numberReturned`.
 
 ## MCP servers
 
-Optional. When the [Geocontext](https://github.com/ignfab/geocontext) MCP server is
-connected (tools often prefixed `mcp__geocontext__`), use it first for a question about
-**one point**; this route needs no local tool. When the user names a place, get the
-coordinates with `geocode`. The first `geocode` candidate can be a namesake elsewhere or
-another object of the right municipality: check `fulltext` and `kind` as well as `city`
-and `zipcode`. When they do not match, add the postcode to the text, not the department
-name, or take another candidate.
+Optional. Read the tool list of a connected [Geocontext](https://github.com/ignfab/geocontext)
+MCP server and use it first for **one-point** questions. Resolve named places with
+`geocode`; verify `fulltext`, `kind`, `city` and `zipcode`. Disambiguate with a postcode,
+not the department name, or another candidate.
 
-| Question at a point | Geocontext tool | What it returns |
+| Question | Tool | Limit |
 | --- | --- | --- |
-| Parcel, cadastral sheet, municipality | `cadastre` | The nearest cadastral objects within 10 m, at most one per type; nothing beyond that distance |
-| Urban-planning document, zone, prescriptions | `urbanisme` | Géoportail de l'Urbanisme objects at or near the point, including the zone of the plan |
-| Public-utility easements (SUP) | `assiette_sup` | Easement areas at or near the point |
-| Municipality, department, region, EPCI | `adminexpress` | The administrative units covering the point, with their INSEE codes |
+| Parcel, sheet, municipality | `cadastre` | Nearest object of each type within 10 m |
+| Planning document, zone, prescriptions | `urbanisme` | At or near the point |
+| Public-utility easements | `assiette_sup` | At or near the point |
+| Administrative unit/INSEE code | `adminexpress` | Unit covering the point |
 
-`cadastre`, `urbanisme` and `assiette_sup` give a `distance` in metres between the point
-and each object: **report it**, and say that an object is near the point, not at it, when
-the distance is above 0. A `cadastre` result without a `parcelle` object means that no
-parcel lies within 10 m, as on a road or a public space, where the municipality and the
-cadastral sheet are still returned: say so, and query API Carto with a small area if a
-parcel is still needed. An empty `urbanisme` result does not mean that no rule applies:
-query `gpu/municipality` with API Carto and report `is_rnu` (national rules) before
-answering.
+Report returned distances in metres; positive distance means nearby, not at the point.
+No `parcelle` means none within 10 m, even if sheet/municipality exist; use an API Carto
+area query if needed. Empty `urbanisme` does not mean no rules: check `gpu/municipality`
+and `is_rnu`. Verify object/place identity and errors before reporting.
 
-Use API Carto, below, for an area, a whole municipality or section, parcels by code,
-complete paginated listings, protected natural areas, RPG parcels and file outputs. Check
-an answer before reporting it (no error returned, objects in the municipality requested);
-the reporting rules of this skill apply to both routes. Without Geocontext, or when a call
-fails, use API Carto for every case. Never install, configure or start an MCP server
-yourself.
+Areas, codes, full listings, protected areas, RPG and file outputs use API Carto below.
+Without Geocontext, or when a call fails, use API Carto.
+Never install, configure or start an MCP server yourself.
 
 ## Prerequisites
 
@@ -135,13 +125,10 @@ twice, a few seconds apart, and report it if it persists.
 
 ## Report the result
 
-Report the module and endpoint, the query (codes or geometry and its source), the access
-date, `numberMatched` and the number of features written, the output path and CRS, and the
-fields the answer relies on (zone code and document, site codes, `contenance`). Say that
-API Carto returns data for information: the regulation and graphic documents of the
-approved plan remain the reference for urban planning, and the cadastre does not prove
-ownership or boundaries. Report service errors as such; never substitute an answer from
-memory.
+Report module/endpoint, query and geometry source, access date, matched/written counts,
+output path/CRS and supporting fields (zone/document, site code, `contenance`). API Carto
+is informational: approved planning documents remain authoritative; cadastre does not
+prove ownership or boundaries. Report service errors, never substitute memory.
 
 ## References
 

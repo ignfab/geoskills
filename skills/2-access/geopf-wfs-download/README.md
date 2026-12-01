@@ -30,26 +30,17 @@ WFS counts and source IDs.
 
 ## What you get
 
-- A vector file in the requested format: GeoPackage (the recommended default), GeoJSON
-  (RFC 7946 with `-lco RFC7946=YES`), GeoParquet (one file per layer), Shapefile (a
-  directory) or GML. Extra layers can be added to an existing GeoPackage with
-  `-update -nln`.
-- Features selected with `-spat` keep their whole geometry; they are clipped at a
-  boundary only when clipping is requested.
-- Optionally, a JSON completeness report from `check_export.py`: status `consistent` or
-  `unverified`, with issues such as missing or duplicate source IDs, a changed or unknown
-  expected count, or a count mismatch. Equal counts alone do not prove completeness.
-  The expected count of a box export comes from a WFS hits request with `INTERSECTS` on
-  the same box: a `BBOX` count compares envelopes and can exceed a correct export by a
-  few objects at the edge.
-- Before reporting, the agent reopens the output with the same GDAL environment that
-  created it and runs `ogrinfo -so`: the feature count must be non-zero, the CRS the
-  expected one and the extent must cover the requested area. It compares the result with
-  a known order of magnitude (for polygons, the total area in Lambert-93).
-- It says explicitly when the result is a sample (`-limit`) or when pages failed, keeps a
-  failed export under a partial filename with its logs, and never suppresses a failed
-  page to report success. It does not silently switch to Python, `uv` or another output
-  format when a capability is missing.
+A vector file in the requested format (GeoPackage by default); GeoParquet uses one file
+per layer. Spatial selection keeps whole geometries unless clipping was requested.
+The optional completeness helper reports count/ID discrepancies as `consistent` or
+`unverified`; equal counts alone do not establish completeness. A box export is counted
+with an `INTERSECTS` hits request on the same box; a `BBOX` count compares envelopes and
+can exceed a correct export at the edge.
+
+The file is reopened in the GDAL environment that wrote it: nonzero count, expected CRS,
+extent and plausible magnitude, with polygon areas checked in a suitable projected CRS.
+Samples, failed pages and partial exports are explicit. Missing capabilities never cause
+a silent change of tool or format.
 
 ## Requirements
 

@@ -14,30 +14,19 @@ no service: use `crs-reprojection-france` to reproject them and `gdal-vector-pro
 
 ## MCP servers
 
-Optional. Check your tool list before choosing a command-line route: a connected MCP
-server answers some requests directly, without any local tool.
+Optional. Use a connected [Geocontext](https://github.com/ignfab/geocontext) MCP server
+first for answers without files: `geocode` (place), `altitude` (point elevation),
+`adminexpress`/`cadastre`/`urbanisme`/`assiette_sup` (objects at a point), or
+`gpf_search_types`/`gpf_describe_type`/`gpf_count_features`/`gpf_get_features` (WFS types).
+Read the connected tool list and [version/limit reference](references/geocontext.md).
+File exports, bulk datasets, rasters, profiles, route geometries and reachable areas
+use the service table and specialized skills below.
 
-- **Geocontext** ([ignfab/geocontext](https://github.com/ignfab/geocontext)) queries the
-  Géoplateforme with read-only tools, often prefixed (`mcp__geocontext__geocode`). When it
-  is connected, use it first for answers that need no file: the coordinates of a place
-  (`geocode`), the elevation of a point (`altitude`), what lies at or near a point
-  (`adminexpress`, `cadastre`, `urbanisme`, `assiette_sup`), and finding, describing,
-  counting or reading WFS types (`gpf_search_types`, `gpf_describe_type`,
-  `gpf_count_features`, `gpf_get_features`).
-- Keep the services of the table below, through their skills, for file exports, complete
-  or bulk datasets, rasters, elevation profiles, route geometries and reachable areas.
-- Tool and parameter names change between Geocontext versions: read the
-  [Geocontext reference](references/geocontext.md) and the tool list of the connected
-  server before calling a tool.
-- Check each answer before reporting it: no error returned, the right place or object and
-  a plausible value. The first `geocode` candidate can be a namesake elsewhere or another
-  object of the right municipality: check `fulltext` and `kind` as well as `city` and
-  `zipcode`. When they do not match, add the postcode to the text, not the department
-  name, or take another candidate. Name the tool used and the date.
-
-Without Geocontext, or when a call fails, continue with the table below and say so; you
-may tell the user that Geocontext can be connected for such questions. Never install,
-configure or start an MCP server yourself.
+Check errors, place/object identity and plausible values; report the tool and date.
+For `geocode`, check `fulltext`, `kind`, `city` and `zipcode`: resolve namesakes with
+the postcode, not the department name, or another candidate. Without Geocontext, or
+when a call fails, use the table and disclose the fallback.
+Never install, configure or start an MCP server yourself.
 
 ## Prerequisites
 
@@ -80,23 +69,15 @@ resource, not a coloured relief image.
 
 ## Workflow
 
-1. Identify the deliverable: map, features, files, coordinates, calculation or validation
-   report. Ask only for missing choices that change the service: display versus analysis,
-   area, volume, output CRS/format, or whether authenticated access is available.
-2. Use the table to recommend a service based on its output and relevant tradeoffs.
-   For bulk data, compare ready-made downloads and custom extraction before proposing
-   a nationwide WFS query. Do not promise access to every dataset through every service.
-3. Read the relevant reference below and the current official guide. Discover layer names,
-   fields, resources, formats, CRSs, coverage and limits from metadata, never from memory.
-   Check dataset access conditions and licence separately from API availability.
-4. Hand off execution to `geopf-wfs-download`, `geopf-raster-download`, `geopf-geocoding`,
-   `geopf-file-download`, `geopf-altimetry`, `geopf-routing` or `apicarto-query` when applicable
-   and available.
-   WMS-V and TMS details are in the delivery reference, not in the raster download skill.
-   For services without a specialized skill, consult their
-   official API schema rather than inventing parameters. Do not install missing skills.
-5. Return the recommended service, expected output, discovery URL, any access/volume
-   caveat, and the next skill or official guide. An overview alone needs no data request.
+1. Identify the deliverable, area, volume, CRS/format and access requirements. Use the
+   table to choose a service; compare bulk downloads/extraction before nationwide WFS.
+2. Read the relevant reference and current official schema. Discover layers, fields,
+   resources, formats, CRSs, coverage and limits; check dataset licence/access separately.
+   Do not infer availability from an endpoint alone.
+3. Hand off to an available `geopf-wfs-download`, `geopf-raster-download`, `geopf-geocoding`,
+   `geopf-file-download`, `geopf-altimetry`, `geopf-routing` or `apicarto-query`.
+   WMS-V/TMS are in the delivery reference; other services use their official schema.
+   Do not install missing skills. An overview alone needs no data request.
 
 ## Minimal discovery commands
 
@@ -126,19 +107,14 @@ where available); never pipe them through `head` or `tail`.
 
 ## Validate the output
 
-- For advice, check that the proposed service produces the requested kind of output.
-  Cite the official guide and distinguish documented capabilities from live-verified
-  availability. If metadata is unreachable, report that limitation explicitly.
-- For discovery, require a non-empty, parseable XML/JSON response of the expected type,
-  not HTML, an OGC exception or an API error. Confirm the requested resource and its
-  coverage, formats and CRSs; an empty list is not evidence of a successful selection.
-- For a subsequent data request, follow the specialized skill's checks: non-empty output,
-  expected CRS and axis order, plausible extent and feature/pixel count. For calculations,
-  check units, coverage, plausible values and no-data markers. A sample or the first page
-  must not be reported as a complete dataset.
-- For asynchronous jobs, require successful completion and inspect the resulting file or
-  report. A job identifier, HTTP 200 response or finished validation job does not by itself
-  prove that the requested data is complete or conforms to the standard.
+- Advice: verify the requested output matches the service; cite the official guide and
+  distinguish documented capabilities from live availability. Report unreachable metadata.
+- Discovery: require nonempty, parseable XML/JSON of the expected type, not HTML or an
+  API/OGC error. Verify resource, coverage, formats and CRSs; an empty list is inconclusive.
+- Data/calculations: apply the specialized checks for nonempty output, CRS/axis order,
+  extent/count, units, plausible values and nodata. A sample/first page is not complete.
+- Asynchronous jobs: require completion and inspect the output. HTTP 200, a job ID or a
+  finished validation job alone proves neither completeness nor conformance.
 
 ## Report the result
 

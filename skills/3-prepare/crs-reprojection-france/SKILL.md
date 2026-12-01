@@ -100,10 +100,9 @@ x, y = to_l93.transform(2.3522, 48.8566)   # (652469.02, 6862035.26)
 
 ## Report the result
 
-Report the source and edition/access date when known, output path and format, CRS and
-units, extent and counts (or raster dimensions), processing choices and checks performed.
-Separate failed checks, warnings and checks not performed; keep unknown metadata explicit.
-For advice-only requests, report the recommendation and its evidence without inventing files.
+Report source/edition/date (or unknown), output path/format, CRS/units, extent/counts
+(or raster dimensions), method and checks. Separate failures, warnings and unperformed
+checks. Advice-only requests need evidence, not invented files.
 
 ## References
 
