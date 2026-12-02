@@ -37,31 +37,22 @@ of scope.
 
 ## What you get
 
-- `render_vector.py` writes to a new directory (an existing one is refused) `map.png` by
-  default, plus `map.svg`, `map.pdf` or `map.html` on request. The default canvas is
-  1400 × 1000 pixels at 140 dpi with title and source note, plus a metre scale bar when
-  projected linear units are known and the scale factor stays within 1 % of 1 over the
-  map. The bar is omitted for geographic maps, which draw a degree of longitude
-  cos(mid-latitude) times as long as a degree of latitude, and for distorted displays such as EPSG:3857 in metropolitan France. `--column`
-  adds a continuous Viridis scale, with missing values in gray, separate from zero. Its
-  `report.json` records features, CRSs, field, units, range, null count, dimensions, the
-  scale-factor range (null for geographic maps), the scale bar or, when it is omitted, the
-  reason, library versions and file bytes. It does
-  no simplification or statistics.
-- `export_qgis.py` writes `map.png` and `report.json` (QGIS version, CRS, layers, render
-  extent, bytes, renderer errors) from the project's visible layers, styles and stored view
-  extent. The project is never saved; this quick PNG has no thematic legend or scale bar.
-- HTML embeds only the selected tooltip fields and an internal display color, in EPSG:4326,
-  with no tiles. It loads Leaflet JS/CSS from the URLs listed in `report.json`, which marks
-  the file as not offline.
-- Checks before reporting: the actual PNG, SVG, PDF or HTML is reopened and inspected at
-  its intended size (nonempty content, dimensions, extent, expected features, display CRS,
-  readable title and legend, nodata not painted as a value). HTML is opened in a browser to
-  test zoom, pan, layer visibility, a tooltip and resource errors. A check that could not
-  be run is reported as not performed.
-- 2 MB per image and 5 MB per HTML file are review budgets, not guarantees; actual bytes
-  are reported. Offline support is never claimed without a network-disabled test. An empty
-  input gets an explicit no-data illustration or explanation, not an empty basemap.
+- Vector renderer: a new directory with `map.png` (1400 × 1000 at 140 dpi by default),
+  optional SVG/PDF/HTML and `report.json`. Title/source and numeric colour scale; missing
+  values stay separate from zero. A metre scale bar only when projected units are known
+  and the scale factor stays within 1 % of 1 over the map: none on geographic maps or on
+  distorted displays such as EPSG:3857 in metropolitan France.
+- QGIS export: PNG and report from visible layers, styles and stored extent, without
+  saving the project. This quick export has no thematic legend or scale bar.
+- HTML: selected tooltips and display colours in EPSG:4326, no tiles; external Leaflet
+  resources are listed. Offline support requires an actual network-disabled test.
+
+Reports include CRS, counts/fields/units, dimensions, the scale-factor range, the scale
+bar or why it was omitted, versions, errors and actual bytes.
+Reopened outputs receive visual checks for extent, expected features, readable text and
+nodata; HTML also receives zoom, pan, visibility, tooltip and resource-error checks.
+Unavailable checks are explicit. Budgets of 2 MB/image and 5 MB/HTML are review targets,
+not guarantees. Empty inputs get an explicit no-data result.
 
 ## Requirements
 

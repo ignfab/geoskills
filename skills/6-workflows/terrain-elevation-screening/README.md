@@ -31,28 +31,20 @@ outside this skill: a terrain DEM does not establish them.
 
 ## What you get
 
-- In a new output directory: `elevation.tif` (clipped elevations, nodata `-9999`),
-  `selection.tif` (`1` selected, `0` rejected, `255` unknown or outside the AOI),
-  `slope.tif` only when a slope limit was requested, and `candidates.gpkg` (layer
-  `candidates`, one polygon per part with `area_m2`), clipped to the exact AOI.
-- A report of source, edition and access date, vertical reference, numeric criteria and
-  comparison operators, resampling, coverage, cell counts and areas, and the checks actually
-  performed. Inputs stay unchanged.
-- Thresholds come only from the request: there is no default altitude or helicopter
-  criterion. Cells touching only at a corner do not form one candidate, holes are kept and
-  nodata is never filled or selected; zero and negative altitudes can be valid.
-- Checks before reporting: rasters and GeoPackage reopened; projected CRS, identical
-  raster grids aligned on the DEM's cells, AOI extent, meter elevations, slope unit and
-  mask codes verified. Selected, rejected and unknown cells reconcile with the AOI cell
-  count (outside cells counted separately); the extra unknown border of a slope screen is
-  reported on its own; polygons lie within the AOI and satisfy any area limit.
-- An empty selection with valid coverage is a valid result (empty layer, CRS kept); an
-  all-nodata AOI is reported as insufficient data. Criteria are never relaxed to get a
-  result.
-- Polygons are labeled terrain-screening candidates. The skill never calls a result safe,
-  approved or suitable for landing, never presents pixel size as vertical accuracy, and
-  never infers the absence of obstacles, a usable footprint or surface condition; these
-  stay with the qualified pilot or operator using current site evidence.
+A new directory with `elevation.tif` (nodata `-9999`), `selection.tif` (1 selected,
+0 rejected, 255 unknown/outside), optional `slope.tif`, and `candidates.gpkg` with
+`area_m2`. Polygons follow the exact AOI, retain holes and use edge-connected cells.
+A report records source/date, vertical reference, requested thresholds/operators,
+resampling, coverage, counts/areas and checks. Inputs stay unchanged.
+
+Validation reopens outputs, checks CRS, identical grids aligned on the DEM's cells,
+extent, height/slope units, mask codes, cell-count reconciliation, the extra unknown
+slope border, containment and area limits.
+Nodata is never filled or selected; zero/negative altitudes may be valid. Empty selection
+with valid coverage is valid; all-nodata coverage is insufficient. Criteria are not relaxed.
+
+There are no default altitude or helicopter thresholds. Candidates describe terrain only,
+not landing suitability, obstacles or surface condition; pixel size is not vertical accuracy.
 
 ## Requirements
 

@@ -35,20 +35,13 @@ guides. Implementation goes to `geopf-wfs-download`, `geopf-raster-download`, `g
 
 ## What you get
 
-- A recommendation: the service, its expected output, the discovery URL, access or volume
-  caveats, and the next skill or official guide, with the metadata source and access date.
-- Documented capabilities kept apart from requests actually tested; unreachable metadata
-  reported as a limitation.
-- Optionally, saved discovery responses (such as `wfs-capabilities.xml`), each checked to
-  be non-empty, parseable XML or JSON of the expected type, not HTML, an OGC exception or
-  an API error. An empty list is not evidence of a successful selection.
-- For an asynchronous job, success means a completed job and an inspected file or report;
-  a job identifier, HTTP 200 or finished validation job alone does not prove that the data
-  is complete or conforms to the standard.
+A service recommendation with expected output, discovery URL, access/volume limits,
+metadata source/date and next skill or official guide. Availability is distinguished
+from documented capability; unreachable metadata remains an explicit limitation.
 
-Layer names, fields, formats, CRSs and parameters come from metadata or the official API
-schema, never from memory. Advice gets no fabricated file or validation result, and a
-first page is never reported as a complete dataset.
+Optional discovery responses are checked for nonempty, parseable XML/JSON, errors and
+coverage. A first page is not a complete dataset; asynchronous jobs also require inspected
+outputs. Advice produces no invented files. Names and parameters come from metadata.
 
 ## Requirements
 

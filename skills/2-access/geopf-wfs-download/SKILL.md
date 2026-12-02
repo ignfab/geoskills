@@ -14,42 +14,28 @@ images, use `geopf-raster-download`.
 
 ## MCP servers
 
-Optional. The download and the conversion always use `ogr2ogr` (see the tooling rule). A
-connected [Geocontext](https://github.com/ignfab/geocontext) MCP server (tools often
-prefixed `mcp__geocontext__`) comes first for what surrounds them:
+Optional. Use a connected [Geocontext](https://github.com/ignfab/geocontext) MCP server
+first for discovery and counts; downloads and conversions still use `ogr2ogr`.
+Read the connected tool list and schemas: Geocontext 0.9 uses `gpf_wfs_*` names and
+`result_type: "hits"`; later versions use the names below.
 
-- **Find the layer and its fields:** `gpf_search_types` with French keywords, then
-  `gpf_describe_type` for the property names, types and allowed values. They come from a
-  schema catalogue bundled with the server, not from the service itself: confirm the layer
-  and the fields you will use with `ogrinfo -so`, as in *Discover before querying*, before
-  writing `-where` or `-select`. A layer that the search does not return can still be on
-  the WFS: look for it in GetCapabilities before saying that it does not exist.
-- **Identify a named municipality:** `geocode` then `adminexpress` give its INSEE code and
-  a `feature_ref` usable as a spatial filter of the count. The first `geocode` candidate
-  can be a namesake elsewhere or another object of the right municipality: check
-  `fulltext` and `kind` as well as `city` and `zipcode`. When they do not match, add the
-  postcode to the text, not the department name, or take another candidate. Check the unit
-  returned by `adminexpress` against the request before using its code in `-where`.
-- **Know the expected order of magnitude before downloading:** `gpf_count_features` with
-  the same filter as the download, for example the same bounding box, and report it next
-  to the exported count. Its bounding-box filter, like a WFS `BBOX`, compares envelopes,
-  whereas `ogr2ogr -spat` also tests each geometry on the client: the count can exceed a
-  correct export by a few objects at the edge (2,636 counted, 2,634 written for the
-  Saint-Mandé box on 2026-11-13). It is not completeness evidence: count the box with
-  `INTERSECTS`, as in [references/completeness.md](references/completeness.md#count-a-box-export).
-  An intersection with a municipality is not a bounding box.
-- **Answer without a file** (a count, a few attributes): `gpf_count_features`, or
-  `gpf_get_features`, which returns attributes without geometry, 100 objects by default
-  and 5,000 at most. Check that `numberReturned` equals `numberMatched`.
+- Find layers/fields with `gpf_search_types` and `gpf_describe_type`. Their bundled
+  catalogue is not live metadata: confirm names with `ogrinfo -so` before filters or
+  field selection. Missing search results require a GetCapabilities check.
+- For a named municipality, use `geocode` then `adminexpress`. Check `fulltext`, `kind`,
+  `city`, `zipcode` and the returned unit; disambiguate with the postcode, not the
+  department name. The returned `feature_ref` can filter a count.
+- Use `gpf_count_features` with the download's filter for the order of magnitude. A box
+  count compares envelopes, like a WFS `BBOX`, and can exceed a correct `-spat` export at
+  the edge; for completeness, count the box with `INTERSECTS`
+  ([references/completeness.md](references/completeness.md#count-a-box-export)).
+  Municipality intersection and bounding-box selection are different filters.
+- For answers without files, use `gpf_count_features` or `gpf_get_features` (attributes,
+  100 by default, 5,000 maximum); compare `numberReturned` with `numberMatched`.
 
-Geocontext 0.9 names these tools `gpf_wfs_search_types`, `gpf_wfs_describe_type` and
-`gpf_wfs_get_features`, counts with `result_type: "hits"` and names the filter parameters
-differently: follow the tool list and the input schemas of the connected server.
-Geometries, including the boundary of a named area, still come from `ogr2ogr`: do not
-replace a requested file export with these tools, even with a layer tool that returns
-geometries, since its output stops at 5,000 objects. Without Geocontext, or when a call
-fails, discover with the commands below. Never install, configure or start an MCP server
-yourself.
+Capped server output cannot replace file exports, even when a tool returns geometry.
+Without Geocontext, or when a call fails, use the commands below.
+Never install, configure or start an MCP server yourself.
 
 ## Prerequisites
 
@@ -79,26 +65,20 @@ Reuse an existing capable GDAL before proposing a
 
 ## Tooling rule
 
-- Use `ogr2ogr` for downloads and conversions. Do not silently substitute Python
-  (GeoPandas, Fiona, pyogrio, PyArrow), `uv`, or a different output format.
-- If the tool cannot run, WFS support is missing, or the requested driver cannot write,
-  stop the download/conversion and explain the missing capability. Offer a suitable GDAL
-  installation or container and ask which option the user wants, unless they already
-  chose one. Recheck capabilities in that environment before continuing.
-- **Never install software yourself**, including packages pulled implicitly by `uv` or
-  a container command. Provide installation/image-pull commands for the user to run;
-  do not start an interactive installer or login.
-- A Python fallback is a last resort when neither a suitable GDAL environment nor a GDAL
-  container is usable: explain the tradeoff and obtain the user's agreement before using
-  existing Python packages. An explicit user request for Python takes precedence.
+Use `ogr2ogr` for downloads/conversions; never silently substitute Python, `uv` or another
+format. If GDAL, WFS or the requested writable driver is unavailable, explain the missing
+capability and offer an existing capable environment, installation or container. Ask which
+route only if the user has not chosen; recheck capabilities there.
+
+Never install software, pull packages/images or run interactive setup yourself; provide
+commands for the user. Existing Python packages are a last resort when no GDAL route is
+usable, after explaining the tradeoff and obtaining agreement. An explicit request for
+Python takes precedence.
 
 ## WFS endpoint
 
-- **Géoplateforme WFS**: `https://data.geopf.fr/wfs/ows` (WFS 2.0).
-- GetCapabilities: `https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`
-- Layer names include a namespace prefix, e.g. `BDTOPO_V3:batiment`, `ADMINEXPRESS-COG.LATEST:region`.
-- Discover layers with Geocontext when it is connected (see [MCP servers](#mcp-servers)),
-  or from GetCapabilities as shown below.
+`https://data.geopf.fr/wfs/ows` (WFS 2.0). Layer names include a namespace prefix;
+discover them through [MCP servers](#mcp-servers) or GetCapabilities below.
 
 ## Discover before querying
 
@@ -166,10 +146,9 @@ Before reporting a download as complete:
 
 ## Report the result
 
-Report the source and edition/access date when known, output path and format, CRS and
-units, extent and counts (or raster dimensions), processing choices and checks performed.
-Separate failed checks, warnings and checks not performed; keep unknown metadata explicit.
-For advice-only requests, report the recommendation and its evidence without inventing files.
+Report source/edition/date (or unknown), output path/format, CRS/units, extent/counts
+(or raster dimensions), method and checks. Separate failures, warnings and unperformed
+checks. Advice-only requests need evidence, not invented files.
 
 ## References
 

@@ -31,25 +31,16 @@ for weak or ambiguous matches, unexpected municipalities or match types, and unm
 
 ## What you get
 
-- Single queries: a GeoJSON `FeatureCollection` in WGS84 (longitude, latitude). Address
-  features also carry `x`/`y` in the legal projection of the territory (Lambert-93 in
-  mainland France, UTM overseas). When present, the score is from 0 to 1; a structured
-  parcel search may have none.
-- Bulk geocoding: a CSV that keeps the input columns and adds `longitude`, `latitude`,
-  `result_score`, `result_label`, `result_citycode`, `result_status` and similar columns.
-  It can be converted to a GeoPackage in EPSG:4326 with `ogr2ogr`.
-- Review: a new UTF-8 CSV with `review_status` and `review_reason` columns, plus a JSON
-  report of the counts and the policy used. The helper refuses an existing output,
-  duplicate headers and pre-existing review columns.
-- Before reporting, the agent checks that `features` is non-empty (or reports no match),
-  that longitude and latitude are in the right order and plausible for the territory,
-  including overseas, and never reads API coordinates as Lambert-93.
-- For a CSV, it compares input and output record counts and IDs, reports the counts by
-  status (`ok`, `not-found`, `skipped`, `error`), never drops unmatched rows silently,
-  checks `result_postcode` or `result_citycode` against the input, and checks that
-  accented names are echoed intact (garbled names mean the service misread the encoding).
-- A score of 0.5 is a starting heuristic, not a probability. `accepted` means a row passes
-  the stated policy, not that the address was verified.
+- Single query: WGS84 longitude/latitude GeoJSON. Address `x`/`y` fields use the
+  territory's legal projection; scores may be absent for structured parcel searches.
+- Bulk: original CSV columns plus coordinates and result fields, retaining unmatched rows;
+  optional EPSG:4326 GeoPackage.
+- Review: a new UTF-8 CSV with `review_status`/`review_reason` and a JSON policy/count
+  report. Existing outputs, duplicate headers and review-column collisions are refused.
+
+Checks cover coordinate order/territory, matches, input/output IDs and counts, statuses,
+postcode/INSEE agreement and intact accents. A score threshold such as 0.5 is a heuristic;
+`accepted` means policy compliance, not independently verified address accuracy.
 
 ## Requirements
 

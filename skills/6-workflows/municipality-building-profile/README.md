@@ -31,27 +31,19 @@ across stages, and delivers a GeoPackage, an indicator CSV, a Markdown report an
 
 ## What you get
 
-The core output is `profile.gpkg`, `indicators.csv`, `audit.json`, `report.md` and a
-`qgis-project.json` handoff. It counts source objects whose whole footprints intersect
-the municipality over a positive area. Coverage uses the union of clipped footprints;
-heights and usage frequencies use the same object population. Inputs remain unchanged.
-No inhabitants, dwellings, floor areas or volumes are inferred. No multi-municipality
-allocation, automatic geometry repair or population redistribution is included.
+`profile.gpkg` contains the municipality, clipped buildings and union footprint;
+`indicators.csv`, `audit.json`, `report.md` and `qgis-project.json` complete the bundle.
+The last file is a project-builder manifest, not a QGIS project. Inputs stay unchanged.
 
-- `profile.gpkg` holds the `municipality` (one feature with its indicators), clipped
-  `buildings` and union `footprint` layers in the declared analysis CRS with m² attributes. `qgis-project.json`
-  is a manifest for `qgis-project-builder`, not a QGIS project.
-- Indicators: municipality area, building count, union footprint area, observed footprint
-  share, overlap excess, unweighted height summary (min, mean, median, quartiles, max) and
-  usage distribution with a missing category.
-- Checks before reporting: selected + touch-only + outside objects reconcile with the
-  input count; height status and usage counts reconcile with the selected count; union
-  area ≤ summed clipped areas and ≤ municipality area; coverage lies in [0, 100]. The
-  helper reopens every layer and the CSV/JSON and checks input hashes.
-- Input coverage is recorded as `complete`, `partial` or `unknown`. A partial extract stays
-  partial after file validation, and zero observed buildings does not prove absence.
-  Unverified height or usage fields stay uncomputed. A QGIS project is reported as
-  validated only after it was reopened and the full bundle relocated.
+Counts use whole source footprints intersecting the municipality over positive area;
+coverage uses their clipped union. Heights and usages describe the same population,
+with missingness explicit. No inhabitants, dwellings, floor areas or volumes are inferred.
+
+Checks reconcile selected/touch-only/outside counts and attribute summaries, bound union
+area by summed footprints and municipality area, and coverage by 0–100%. Files reopen
+and source hashes match. Source coverage stays `complete`, `partial` or `unknown`;
+zero observed buildings does not prove absence. Unverified attributes remain uncomputed.
+Optional QGIS delivery must reopen after relocation.
 
 ## Requirements
 

@@ -43,40 +43,38 @@ prevent statistics; report an outstanding map rather than claim full delivery.
 
 ## Diagnose and choose the reduction
 
-1. Identify the statistical question, study population/AOI, required fields and units,
-   output map size/zoom, and any size or accuracy target. Inspect metadata first with
-   `geodata-intake` or `ogrinfo -so -al input.gpkg`. Discover layer names, CRS, field types,
-   counts and bounds before loading geometry. Count/estimate vertices on a bounded preview
-   when a full read would exceed memory; label estimates and do not extrapolate statistics.
-2. Distinguish the bottlenecks, which can coexist:
-   - **Many features:** filter at the source to the requested population using
-     `gdal-vector-processing` or `geopf-wfs-download`. If the question needs counts/sums
-     per zone, use `spatial-aggregation` on reference geometry, retaining empty zones and
-     reporting unmatched/multiple assignments. Do not drop random objects to make a map fit.
-   - **Many vertices:** simplify neighboring polygons together with `mapshaper-simplify`
-     after establishing the statistical population. Points do not benefit from boundary
-     simplification. Do not split neighboring polygons into independently simplified tiles.
-   - **Many properties:** retain only IDs and fields required for statistics, joins and
-     display; do not discard the source or needed denominators.
-3. Reduce reads before materializing a huge GeoJSON: select fields, spatial/attribute
-   filters or aggregates at the source. A bounding box is a candidate filter, not an exact
-   AOI selection. Clipping changes geometries and area denominators: choose whole-object
-   selection versus clipping deliberately. Mapshaper is memory-bound; it is not a streaming
-   solution for an arbitrarily large input. If a bounded read still cannot fit, report that
-   limit and use source-side aggregation rather than retrying the entire file.
+Identify the question, population/AOI, fields/units and map size/zoom/accuracy targets.
+Inspect layers, CRS, field types, counts and bounds before loading geometry, with
+`geodata-intake` or `ogrinfo -so -al input.gpkg`. If needed, estimate vertices from a
+bounded preview; label estimates, never extrapolate statistics.
+
+- **Features:** filter the requested population at source with `gdal-vector-processing`
+  or `geopf-wfs-download`; for zone indicators use `spatial-aggregation` on reference
+  geometry, retaining empty zones and auditing unmatched/multiple assignments. Never
+  drop random objects. Boundary simplification cannot reduce a point population.
+- **Vertices:** simplify neighboring polygons together with `mapshaper-simplify`;
+  independently simplified tiles can break shared borders.
+- **Properties:** retain only IDs, measures and required denominators/tooltip fields;
+  keep the source unchanged.
+
+Bound reads/exports before creating GeoJSON. A bounding box supplies candidates, not an
+exact AOI. Choose whole-object selection versus clipping explicitly: clipping changes
+areas/denominators. Mapshaper needs the input in memory; if the subset still cannot fit,
+use source-side aggregation and report the limit instead of retrying a full read.
 
 ## Compute, simplify and render
 
-1. Audit the chosen reference subset with `vector-data-quality`. Select unique, non-null
-   string IDs; preserve leading zeros. Record filters, source edition and missing values.
-   Keep source, analysis and display CRSs explicit; resolve missing source CRS from metadata.
-2. Compute attribute summaries with `geospatial-descriptive-statistics`, or object-to-zone
-   indicators with `spatial-aggregation`, **before display generalization**. Compute areas,
-   lengths, distances, densities and spatial assignments using reference geometry in a
-   suitable measurement CRS and units. Keep an already suitable/requested CRS; Lambert-93
-   is only a fallback for suitable mainland-France data, never an inferred source CRS.
-3. Create an ID-only display input from reference zones/features. For a first polygon
-   preview, retain 20% of removable vertices (an example, not a target or error bound):
+1. Audit reference data with `vector-data-quality`; record source/edition, filters and
+   missingness, and select unique non-null string IDs, keeping leading zeros. Resolve
+   source CRS from metadata and distinguish analysis/display CRSs. Preserve a suitable
+   existing or requested CRS; Lambert-93 is only a fallback for suitable mainland-France
+   data, never an inferred source CRS.
+2. Compute attribute summaries with `geospatial-descriptive-statistics` or zone indicators
+   with `spatial-aggregation` **before display generalization**. Areas, lengths, distances,
+   density denominators and spatial assignments use reference geometry and suitable
+   measurement units.
+3. Export ID-only display polygons. Example preview retaining 20% of removable vertices,
+   not a file-size target or error bound:
 
 ```bash
 mapshaper display-input.geojson \
@@ -84,39 +82,33 @@ mapshaper display-input.geojson \
   -proj wgs84 -o format=geojson display-simplified.geojson
 ```
 
-   Run in the foreground, at unused paths. Compare variants from the same original at
-   the intended map scale. `keep-shapes` does not preserve every island or hole. Keep
-   shared topology and validate displacement/area changes; do not add automatic cleaning.
-4. Join the statistical table to the display geometry by ID with a one-to-one check, never
-   by row position. Reopen exports and require unchanged ID sets and indicator values.
-   Attribute-only summaries may follow simplification only if rows and attributes are
-   verified unchanged. If geometry-based analysis on simplified shapes is explicitly
-   requested, label it approximate and compare the requested indicators against reference
-   results on a justified control set, including borders and small parts; visual similarity
-   alone is not an accuracy test. Without that comparison, do not claim equivalence.
-5. Render a PNG by default with `map-illustration` or the local recipe. A preliminary
-   preview may precede statistics; the final map uses the validated indicators. For
-   requested HTML, keep the payload bounded and verify it in a browser. If feature count
-   remains too large, use appropriate statistical zones or a static image; further vertex
-   reduction cannot remove the per-feature browser overhead.
+   Use unused paths and foreground commands. Compare variants from the original at the
+   intended scale; `keep-shapes` does not preserve every island/hole. Check shared borders,
+   displacement and area changes without automatic cleaning.
+4. Join by ID, never position; validate one-to-one matching and unchanged IDs/indicators
+   after export. Attribute-only statistics may follow simplification if rows/values remain
+   unchanged. Explicitly requested geometry analysis on simplified shapes is approximate:
+   compare indicators with reference results on a justified control set including borders
+   and small parts. Visual similarity alone cannot establish equivalence.
+5. Render PNG by default with `map-illustration` or the local recipe; preliminary previews
+   may precede statistics. Requested HTML needs a bounded payload and browser checks.
+   If features remain too numerous, use statistical zones or a static image: vertex
+   reduction cannot remove per-feature browser overhead.
 
 ## Validate the output
 
-Reopen the statistical CSV, display file and map. Check nonzero expected row/feature
-counts, IDs and one-to-one joins, null rules and reconciled totals for the chosen
-population. An empty subset is a no-data result, not a substantive statistical result.
-Verify the expected CRS, plausible extent and units, and independently check representative
-indicator magnitudes. Check valid/nonempty display polygons, shared borders, lost parts
-and holes, per-unit area change and boundary displacement in the analysis CRS.
+Reopen CSV, display layer and map. Reconcile population counts/nulls, unique IDs and
+unchanged joined indicators; an empty subset is no data. Verify CRS, extent, units and
+representative magnitudes. Check nonempty valid polygons, shared borders, part/hole loss,
+per-unit area change and boundary displacement in the analysis CRS.
 
-Report features, vertices and bytes separately before/after, filters/aggregation,
-simplification parameters and reference versus display measurements. Recomputed display
-areas must never replace the reference denominator. Inspect the actual map visually at
-its intended size, including small parts, title, legend, missing values and source note.
-For HTML test zoom, pan, visibility and tooltips, and record external resources. Record
-versions, source date, output paths and unchanged sources; distinguish failed and
-unperformed checks. Do not claim a speed improvement or a large-data benchmark without
-measurement. Missing Mapshaper means the simplification stage remains unperformed.
+Report features, vertices and bytes separately, before and after; source/edition,
+versions, filters, aggregation/simplification and output paths. Display areas never
+replace reference denominators. Inspect the map at delivery size (small parts,
+title/legend, nodata, source); for HTML test zoom, pan, visibility/tooltips and disclose
+external resources. Verify unchanged sources; separate failed/unperformed checks. Missing
+Mapshaper leaves simplification unperformed. Claim speed/scale improvements only with
+measurements.
 
 ## References
 
