@@ -128,9 +128,10 @@ clean.loc[bad, "geometry"] = clean.geometry[bad].make_valid()
 ```
 
 Review quarantine and geometry-type changes: `make_valid()` can return MultiPolygons,
-lines or collections. Never silently discard parts. For polygon-only output,
-`make_valid(method="structure", keep_collapsed=False)` (GeoPandas ≥ 1.1) can return
-empty polygons: quarantine them again. See [repair strategies](references/geometry-validity.md).
+lines or collections. Never silently discard parts. For polygon-only output, use
+`make_valid(method="structure", keep_collapsed=False)` (GeoPandas ≥ 1.1): it returns
+polygons only, and a fully collapsed polygon becomes `POLYGON EMPTY`, so quarantine empty
+results again after the repair. See [repair strategies](references/geometry-validity.md).
 
 When discarding lower-dimensional collection parts is acceptable:
 
