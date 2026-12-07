@@ -11,6 +11,11 @@ skills whose effect depends on the model that reads them.
 The scenario files remain the reference for prompts, expected results and checklists.
 This file adds the procedure, a runner and a scoring grid.
 
+For a scored campaign, use the [benchmark](benchmark/README.md): it runs the same pairs
+with the same tools in neutral directories, scores selection automatically, scores results
+with a blinded judge checked by a person, and gives a verdict per skill. This runner stays
+for manual runs, experimental prompts and the model sweep.
+
 ## A campaign in five steps
 
 1. **Prepare the machine:** install the tools of [Prerequisites](#prerequisites) and the

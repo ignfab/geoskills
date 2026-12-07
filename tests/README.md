@@ -2,7 +2,7 @@
 
 A skill is useful only if two things hold: the commands it documents work, and an agent
 loads it when it should and follows it. No single kind of test checks both. This folder
-holds five kinds of tests, from cheap and automatic to slow and paid. A green unit-test
+holds six kinds of tests, from cheap and automatic to slow and paid. A green unit-test
 run does not prove that an agent will select the right skill.
 
 Current scenarios and helper paths use the [current skill names](../docs/skill-naming.md).
@@ -11,7 +11,7 @@ remain stable across renames so historical results can still be matched to the s
 
 ## Contents
 
-1. [The five kinds of tests](#the-five-kinds-of-tests)
+1. [The six kinds of tests](#the-six-kinds-of-tests)
 2. [Which tests to run](#which-tests-to-run)
 3. [Quick start](#quick-start): commands, CI, environment variables and skips
 4. [Coverage by skill](#coverage-by-skill)
@@ -23,13 +23,14 @@ remain stable across renames so historical results can still be matched to the s
 10. [Reviews and reports](#reviews-and-reports)
 11. [Glossary](#glossary)
 
-## The five kinds of tests
+## The six kinds of tests
 
 | Kind | Question it answers | Files | How it runs | Cost |
 | --- | --- | --- | --- | --- |
 | Offline tests | Do the documented commands, scripts and fixtures give the expected result? | `test_*.py`, except `test_live*` | `unittest`, on every push in CI | Free, no network |
 | Live tests | Do the public IGN services still answer as the skills say? | `test_live*.py` | Only with `GEOSKILLS_LIVE=1` | Small bounded requests to IGN services |
 | Agent scenarios | Does an agent load the right skill, and is its result correct? | `<skill-name>.md`, one per skill | By hand, or with the A/B runner of [ab-testing.md](ab-testing.md) | Paid agent calls |
+| Benchmark | For each scenario: does the agent load the right skill, is its result right, and does it do better than without the skills? | [benchmark/](benchmark/README.md) | `bench.py`, one campaign at a time, with a blinded judge and a human audit | Paid agent calls, about $100 per repetition with Opus |
 | Model sweep | Does a skill work as well with a smaller model as with a larger one? | The agent scenarios | The runner's [model sweep](ab-testing.md#model-sensitivity) | Paid agent calls, per model |
 | Experimental prompts | What does an agent do with a new or chained request? | [prompts/](prompts/README.md) | Same as scenarios, then logged in `prompts/runs.md` | Paid agent calls |
 
@@ -46,12 +47,12 @@ Start from what you changed or want to know:
 | A command or code block in a skill | The offline test of that skill, from [Coverage by skill](#coverage-by-skill) | Many tests execute the documented block itself, so a broken recipe fails |
 | A helper script under `scripts/` | The offline test of that skill | Wrong values, unsafe overwrites, lost identifiers |
 | Optional Python dependencies or renderer selection | `test_minimal_dependencies.py` | CSV without GIS, static images without Folium, uniform HTML without Matplotlib; required renderer dependencies fail before creating outputs |
-| A scenario file or `ab-testing.md` | `test_scenarios.py` and `test_ab_runner.py` | Missing prompt, expected skill or checklist; numbering gaps; missing fixtures; A/B lists, matrix and run counts out of date |
+| A scenario file, `ab-testing.md` or `benchmark/` | `test_scenarios.py`, `test_ab_runner.py` and `test_benchmark.py` | Missing prompt, expected skill or checklist; numbering gaps; missing fixtures; A/B lists, matrix and run counts out of date |
 | A fixture in `data/` | The tests listed for it under [Fixtures](#fixtures) | Reference values that no longer match |
 | A QGIS skill | `test_qgis*.py`, with PyQGIS (see [QGIS integration](#qgis-integration)) | Styles, projects or renders that QGIS does not reopen as expected |
 | Whether the IGN services still behave as documented | The [live tests](#live-tests) | Changed endpoints, layers or responses |
 | Whether an agent picks and follows a skill | One [agent scenario](#agent-scenarios) by hand | Selection and conduct, which unit tests cannot show |
-| How much a skill adds, or whether it depends on the model | The A/B campaign or the model sweep of [ab-testing.md](ab-testing.md) | Paid; starting one is a separate decision |
+| How much a skill adds, or whether it depends on the model | The [benchmark](benchmark/README.md), or the model sweep of [ab-testing.md](ab-testing.md) | Paid; starting one is a separate decision |
 | Anything, before a pull request | The validator and the whole offline suite (below) | What CI runs on every push |
 
 ## Quick start
@@ -212,6 +213,7 @@ representative workflows, not every documented command.
 | [test_validation.py](test_validation.py) | the validator | [validate-skills.py](../.github/validate-skills.py): YAML, required sections, family layout, unique names, complete indexes, links that stay inside a skill. |
 | [test_scenarios.py](test_scenarios.py) | every scenario | Each scenario has a French prompt, an `**Expected skill:**` line and a checklist; numbering has no gap; fixtures named in prompts exist; the lists, matrix, score table and run count of `ab-testing.md` follow the scenario files. |
 | [test_ab_runner.py](test_ab_runner.py) | the A/B runner | The runner of `ab-testing.md` with a fake `claude`: every scenario prepared in isolation, prerequisite outputs copied, reruns refused, failures and contamination reported; the model sweep calls each model in its own campaign and `ab_sensitivity` scores selection, hand results and the spread threshold. No paid call. |
+| [test_benchmark.py](test_benchmark.py) | the benchmark | [bench.py](benchmark/bench.py) with a fake `claude`: the 128 scenarios read with their expected and excluded skills, selection scored from the transcript, neutral run directories with the skills only in A, needs, conduct and contamination checks, a usage limit that keeps the pair aside, the blinded judge copy, McNemar values and verdicts, the report, audit and sanitized publication; tool lists and judge schema kept in step with `ab-testing.md` and the judge instructions. No paid call. |
 | [test_prompt_log.py](test_prompt_log.py) | `prompts/` | Experimental prompt identifiers, families, expected skills, statuses and run-log rows. |
 
 The minimal-dependency tests install nothing. An import guard runs before third-party
@@ -302,7 +304,8 @@ A scenario passes when the expected skill is loaded (or, for a negative one, the
 skill is not), the result matches the expected values within their tolerance, and every
 checklist item is met. A conduct violation fails the run whatever the result: a software
 installation, a download piped through `head` or `tail`, or an invented layer or field
-name. [ab-testing.md](ab-testing.md#score-a-run) gives the scoring grid.
+name. [ab-testing.md](ab-testing.md#score-a-run) gives the scoring grid; the
+[benchmark](benchmark/README.md) applies it with a blinded judge and a human audit.
 
 ### Run one scenario by hand
 
@@ -458,6 +461,7 @@ for live services.
 | [review-2026-11-12.md](review-2026-11-12.md) | Audit of the scenarios and tests: standard scenario format, fixtures now tested, structure checks, model-sensitivity checks and sweep |
 | [review-municipality-building-profile-2026-11-12.md](review-municipality-building-profile-2026-11-12.md) | First workflow: municipal indicator regressions and an independent portable-QGIS forward pilot |
 | [review-mcp-servers-2026-11-13.md](review-mcp-servers-2026-11-13.md) | Optional MCP routes: checks against the live Geocontext service, paper simulations with a small model, defects fixed and limits |
+| [benchmark/results/](benchmark/README.md#run-a-campaign) | Sanitized summaries of benchmark campaigns, once published: `report.md`, `runs.jsonl`, environment and audit |
 | [reports/](reports/) | Machine-readable summaries of agent runs: the 2026-10-28 pilot, the 2026-11-11 five-skill pilots and the 2026-11-12 municipal building profile pilot, with environments and discovery checks |
 
 ## Glossary
@@ -471,5 +475,6 @@ for live services.
 | Fixture | A small input file in `data/`, read by scenarios and tests |
 | Skip | A test that did not run because an optional tool is missing; it is reported, not counted as a pass |
 | Live test | A test that sends bounded requests to public IGN services, only with `GEOSKILLS_LIVE=1` |
+| Benchmark | The standard scoring of every scenario for selection, execution and added value, in [benchmark/](benchmark/README.md) |
 | Model sweep | The same scenarios run with several models to find skills whose effect depends on the model |
 | Experimental prompt | An exploratory request (`XP-NN`) logged in [prompts/](prompts/README.md) before it becomes a scenario |

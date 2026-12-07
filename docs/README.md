@@ -374,7 +374,8 @@ default for applicable metropolitan-France tasks. See [CRS handling](crs-handlin
 ## Limits and status
 
 - **Experimental.** Automated tests and agent pilots exist, but no full A/B campaign has
-  yet measured what each skill adds; see the [A/B protocol](../tests/ab-testing.md).
+  yet measured what each skill adds. The [benchmark](../tests/benchmark/README.md) defines
+  that campaign; its results will be published there once it has run.
 - **Live services change.** Results recorded against Géoplateforme services describe the
   date of the run. Rerun the [live tests](../tests/README.md#live-tests) before relying on
   a service's current behavior.
@@ -402,6 +403,7 @@ skills/<family>/README.md  Family page: question, skills, how to choose, tools, 
 skills/<family>/<skill>/   One skill: SKILL.md, README.md, references/, scripts/
 tests/                     Automated tests, scenario files, fixtures, A/B protocol, reviews
 tests/prompts/             Experimental prompts and the log of their runs
+tests/benchmark/           Benchmark of selection, execution and added value, and its results
 .github/                   Validator, CI workflows and pull request template
 ```
 
@@ -416,6 +418,7 @@ tests/prompts/             Experimental prompts and the log of their runs
 | [Test guide](../tests/README.md) | The kinds of tests, which ones to run for a given change, what CI runs, how to read the skips, coverage by skill, fixtures and a glossary. |
 | [Fixture metadata](../tests/data/README.md) | Provenance, coordinate systems and intentional traps of the test inputs. |
 | [A/B protocol](../tests/ab-testing.md) | Compare agent behavior with and without the skills, and across models; a protocol is not a completed campaign. |
+| [Benchmark](../tests/benchmark/README.md) | Score every scenario for skill selection, execution and added value with one pinned model, a blinded judge and a human audit. |
 | [Runtime dependencies](dependencies.md) | Minimal requirements by family, conditional packages and reuse of existing environments. |
 | [CRS handling](crs-handling.md) | Source, analysis and delivery CRSs; conditional Lambert-93 default, units and custom definitions. |
 | [Experimental prompts](../tests/prompts/README.md) | Catalog and append-only record of exploratory agent runs. |
