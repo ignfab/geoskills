@@ -33,7 +33,8 @@ cwd = Path.cwd()
 judge = "--json-schema" in argv
 with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as log:
     log.write(json.dumps({"judge": judge, "cwd": str(cwd), "prompt": prompt[:80],
-                          "setting_sources": "--setting-sources" in argv}) + "\n")
+                          "setting_sources": "--setting-sources" in argv,
+                          "max_turns": "--max-turns" in argv}) + "\n")
 
 if judge:
     rubric = (cwd / "_judge" / "rubric.md").read_text(encoding="utf-8")
@@ -390,7 +391,7 @@ class CommandTests(unittest.TestCase):
         self.assertTrue((dry / "WFS-03" / "without-1" / "work" / "data").is_dir())
         self.assertIn("ADMIN EXPRESS", (dry / "WFS-03" / "with-1" / "prompt.txt").read_text())
         out = self.bench("run", "selection", "--rep", "1", "--dry", "--panel")
-        self.assertIn("prepared 50", out)
+        self.assertIn("prepared 25", out)  # the negative scenarios of the panel
         self.assertEqual(self.calls(), [])
         self.assertFalse((self.campaign / "runs").exists())
 
@@ -415,28 +416,31 @@ class CommandTests(unittest.TestCase):
         self.assertTrue((work / "output" / "batiments.gpkg").exists())
         self.assertFalse((work / ".claude").exists())
 
-    def test_selection_runs_are_scored_from_the_transcript(self):
+    def test_selection_runs_the_negatives_in_full_runs(self):
         self.preflight()
-        self.write_script({self.prompt("WFS-01"): {"load": ["geopf-wfs-download"]},
-                           self.prompt("WFS-N1"): {"load": ["geopf-wfs-download"]},
-                           self.prompt("GEO-05"): {}})
-        out = self.bench("run", "selection", "--rep", "1", "--only", "WFS-01", "WFS-N1", "GEO-05")
+        self.write_script({self.prompt("WFS-N1"): {"load": ["geopf-wfs-download"]},
+                           self.prompt("APC-N1"): {"load": ["geopf-wfs-download"]},
+                           self.prompt("GEO-N1"): {}})
+        out = self.bench("run", "selection", "--rep", "1", "--only", "WFS-01", "WFS-N1", "APC-N1", "GEO-N1")
         self.assertIn("PASS 2", out)
         self.assertIn("FAIL 1", out)
-        self.assertEqual(self.summary("selection", "WFS-01", "with-1")["selection"], "hit")
+        self.assertFalse((self.campaign / "runs" / "selection" / "WFS-01").exists())  # positives: from run ab
         self.assertEqual(self.summary("selection", "WFS-N1", "with-1")["selection"], "wrong")
-        self.assertEqual(self.summary("selection", "GEO-05", "with-1")["selection"], "none")
-        self.assertEqual(self.summary("selection", "GEO-05", "with-1")["plugins"], ["cc-plugin-fake"])
+        self.assertEqual(self.summary("selection", "APC-N1", "with-1")["selection"], "hit")
+        self.assertEqual(self.summary("selection", "GEO-N1", "with-1")["selection"], "none")
+        self.assertEqual(self.summary("selection", "GEO-N1", "with-1")["plugins"], ["cc-plugin-fake"])
         calls = self.calls()
         self.assertEqual(len(calls), 3)
-        for call in calls:  # neutral directories: no arm, scenario or campaign in the path
-            self.assertNotRegex(call["cwd"], r"with|WFS|GEO|campaign")
-        run = self.campaign / "runs" / "selection" / "WFS-01" / "with-1"
+        for call in calls:  # full runs in neutral directories: no turn cap, no arm, scenario or campaign
+            self.assertFalse(call["max_turns"])
+            self.assertNotRegex(call["cwd"], r"with|WFS|APC|GEO|campaign")
+        run = self.campaign / "runs" / "selection" / "WFS-N1" / "with-1"
         self.assertFalse((run / "work" / ".claude").exists())  # installed skills removed after the run
         self.assertTrue((run / "transcript.jsonl").exists())
-        out = self.bench("run", "selection", "--rep", "1", "--only", "WFS-01", "WFS-N1", "GEO-05")
+        out = self.bench("run", "selection", "--rep", "1", "--only", "WFS-N1", "APC-N1", "GEO-N1")
         self.assertIn("already done 3", out)
         self.assertEqual(len(self.calls()), 3)
+        self.bench("run", "selection", "--rep", "1", "--only", "WFS-01", code=1)  # a positive alone: nothing to run
 
     def test_needs_mark_runs_env_without_calling_the_agent(self):
         self.bench("preflight", "--no-agent", "--assume", "NET")
@@ -501,6 +505,9 @@ class CommandTests(unittest.TestCase):
         report = (self.campaign / "report.md").read_text()
         for heading in ("## 1. Selection", "## 2. Execution", "## 3. Added value", "### Control scenarios"):
             self.assertIn(heading, report)
+        self.assertIn("| 1. Selection | Does the agent load the right skill, and never an excluded one? | "
+                      "positives 2/2 (100 %); false triggers —", report)  # positives read from the ab runs
+        self.assertIn("| GEO-01 | positive | geopf-geocoding | apicarto-query | hit | 1/1 (100 %) |", report)
         self.assertRegex(report, r"\| `geopf-geocoding` \| 1 \| 1/1 \(100 %\) \| 0/1 \(0 %\) \| 1 \| 0 \| 0\.5000 \| probable"
                                  r" \| 1/1 / 1/1 \| 1\.00 / 0\.50 \|")
         self.assertRegex(report, r"result alone .*\| 1 pairs: with 1/1 \(100 %\), without 1/1 \(100 %\); "
@@ -545,8 +552,8 @@ class CommandTests(unittest.TestCase):
         env = json.loads((self.campaign / "environment.json").read_text())
         self.assertEqual(env["isolation"]["flags"], bench.PROJECT_SETTINGS)
         self.assertEqual(len(self.calls()), 4)
-        self.write_script({self.prompt("GEO-05"): {}})
-        self.bench("run", "selection", "--rep", "1", "--only", "GEO-05")
+        self.write_script({self.prompt("GEO-N1"): {}})
+        self.bench("run", "selection", "--rep", "1", "--only", "GEO-N1")
         self.assertTrue(self.calls()[-1]["setting_sources"])
 
 

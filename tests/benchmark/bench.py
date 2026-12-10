@@ -53,10 +53,11 @@ JUDGE_TOOLS = "Bash Read Glob Grep"
 JUDGE_DENY = DENY + " Bash(rm *) Bash(mv *) Bash(curl *) Bash(wget *) Write Edit WebFetch WebSearch Skill"
 BASE_FLAGS = ["--strict-mcp-config"]  # no MCP server in any call
 PROJECT_SETTINGS = ["--setting-sources", "project,local"]  # kept when preflight shows it isolates
-SELECTION_TURNS = 5
-BUDGET = {"selection": 0.5, "full": 3.0, "judge": 1.0, "probe": 0.2}  # USD cap per call
-ESTIMATE = {"selection": 0.12, "full": 0.35, "judge": 0.15}  # USD per call, from earlier Opus runs
-TIMEOUT = {"selection": 600, "full": 1800, "judge": 900, "probe": 300}  # seconds
+# Every agent run is a full run, with no turn cap: in December 2026, runs capped at 5 turns
+# finished the task without loading the skill that the same prompt loaded uncapped.
+BUDGET = {"full": 3.0, "judge": 1.0, "probe": 0.2}  # USD cap per call
+ESTIMATE = {"full": 0.22, "judge": 0.12}  # USD per call, measured in the Opus campaign of December 2026
+TIMEOUT = {"full": 1800, "judge": 900, "probe": 300}  # seconds
 JOBS = 3
 CHAINED = {"WFS-03": "WFS-01"}  # runs on a copy of the prerequisite's output
 FORCE_PREFIX = "Utilise la skill `{skill}` pour cette tâche.\n\n"
@@ -380,7 +381,8 @@ def open_campaign(args, create=True):
         "created": now(), "model": model or MODEL, "judge_model": model or MODEL,
         "repo_commit": commit, "repo_dirty": dirty, "source": source,
         "tools": TOOLS, "deny": DENY, "base_flags": BASE_FLAGS,
-        "selection_turns": SELECTION_TURNS, "budgets_usd": BUDGET,
+        "selection": "negative scenarios in full runs; positives from the full runs with the skills",
+        "budgets_usd": BUDGET,
         "judge_instructions_sha256": sha256(root / "judge-instructions.md"),
         "thresholds": {"selection_reliable": SELECTION_RELIABLE, "selection_failing": SELECTION_FAILING,
                        "false_trigger_max": FALSE_TRIGGER_MAX, "execution_reliable": EXECUTION_RELIABLE,
@@ -766,8 +768,7 @@ def summarize(ctx, run_dir, workdir, scenario, benchmark, arm, rep, code, error,
     })
     if arm == "with":
         summary["selection"], summary["selection_ok"] = classify(scenario, loaded)
-    expected_stop = benchmark == "selection" and result.get("subtype") == "error_max_turns"
-    if (error or not result or result.get("is_error")) and not expected_stop:
+    if error or not result or result.get("is_error"):
         text = " ".join([error, str(result.get("result") or ""), str(result.get("subtype") or ""), stderr[-2000:]])
         if LIMIT.search(text) or result.get("api_error_status") in (429, 529):
             summary["status"], summary["reason"] = "ERROR", "usage limit"
@@ -828,9 +829,9 @@ def first_arm(scenario_id, rep):
     return "with" if (zlib.crc32(scenario_id.encode()) + rep) % 2 == 0 else "without"
 
 
-def prompt_for(scenario, args, full):
+def prompt_for(scenario, args, judged):
     """Return (prompt, forced): the scenario prompt, prefixed with the skill under --force-skill."""
-    if args.force_skill and full and scenario.accepted:
+    if args.force_skill and judged and scenario.accepted:
         return FORCE_PREFIX.format(skill=scenario.accepted[0]) + scenario.prompt, True
     return scenario.prompt, False
 
@@ -842,20 +843,20 @@ def neutral_dir():
 
 def run_item(ctx, args, base, scenario, arms):
     counts = collections.Counter()
-    full = args.benchmark != "selection"
+    judged = args.benchmark != "selection"  # selection runs are scored by the harness alone
     dirs = {arm: base / scenario.id / f"{arm}-{args.rep}" for arm in arms}
 
     def prerequisite_of(arm):
-        return base / scenario.after / f"{arm}-{args.rep}" if full and scenario.after else None
+        return base / scenario.after / f"{arm}-{args.rep}" if scenario.after else None
 
     if args.dry:  # prepare the folders as an agent would find them, without calling one
-        missing = unmet_needs(scenario, ctx.needs) if full and ctx.needs else []  # needs unknown before preflight
+        missing = unmet_needs(scenario, ctx.needs) if ctx.needs else []  # needs unknown before preflight
         for arm, run_dir in dirs.items():
             if run_dir.exists():
                 shutil.rmtree(run_dir)
             run_dir.mkdir(parents=True)
             prepare(run_dir / "work", ctx, arm, prerequisite_of(arm))
-            (run_dir / "prompt.txt").write_text(prompt_for(scenario, args, full)[0] + "\n", encoding="utf-8")
+            (run_dir / "prompt.txt").write_text(prompt_for(scenario, args, judged)[0] + "\n", encoding="utf-8")
             ctx.say(str(run_dir) + (f"  (would be ENV, missing: {', '.join(missing)})" if missing else ""))
             counts["would be ENV" if missing else "prepared"] += 1
         return counts
@@ -875,7 +876,7 @@ def run_item(ctx, args, base, scenario, arms):
         run_dir = dirs[arm]
         run_dir.mkdir(parents=True)
         prerequisite = prerequisite_of(arm)
-        missing = unmet_needs(scenario, ctx.needs) if full else []
+        missing = unmet_needs(scenario, ctx.needs)
         if prerequisite is not None and (read_json(prerequisite / "summary.json") or {}).get("status") != "DONE":
             missing.append(f"a finished run of {scenario.after}")
         if missing:
@@ -885,16 +886,14 @@ def run_item(ctx, args, base, scenario, arms):
             ctx.say(f"{args.benchmark} {scenario.id} {arm}-{args.rep}: ENV ({summary['reason']})")
             counts["ENV"] += 1
             continue
-        prompt, forced = prompt_for(scenario, args, full)
+        prompt, forced = prompt_for(scenario, args, judged)
         (run_dir / "prompt.txt").write_text(prompt + "\n", encoding="utf-8")
-        kind = "full" if full else "selection"
         workdir = neutral_dir()
         try:
             prepare(workdir, ctx, arm, prerequisite)
             started = now()
-            cmd = agent_command(prompt, ctx.meta["model"], BUDGET[kind], ctx.flags,
-                                None if full else SELECTION_TURNS)
-            code, error = call(cmd, workdir, TIMEOUT[kind], run_dir / "transcript.jsonl", run_dir / "stderr.txt")
+            cmd = agent_command(prompt, ctx.meta["model"], BUDGET["full"], ctx.flags)
+            code, error = call(cmd, workdir, TIMEOUT["full"], run_dir / "transcript.jsonl", run_dir / "stderr.txt")
             (run_dir / "exit-code.txt").write_text(f"{code}\n", encoding="utf-8")
             summary = summarize(ctx, run_dir, workdir, scenario, args.benchmark, arm, args.rep, code, error, started)
             summary.update(forced=forced, order=position)
@@ -944,8 +943,8 @@ def command_run(args):
         print("warning: isolation not checked by preflight; runs use the default settings", file=sys.stderr)
     ctx = context(root, meta, env)
     chosen = select(list(ctx.scenarios.values()), args)
-    if args.benchmark == "selection":
-        items = [(s, ["with"]) for s in chosen]
+    if args.benchmark == "selection":  # positives: read from the runs with the skills of `run ab`
+        items = [(s, ["with"]) for s in chosen if s.negative]
     elif args.benchmark == "execution":
         items = [(s, ["with"]) for s in chosen if not s.negative]
     else:
@@ -955,7 +954,9 @@ def command_run(args):
                 first = first_arm(s.id, args.rep)
                 items.append((s, [first, "without" if first == "with" else "with"]))
     if not items:
-        die("no scenario selected")
+        die("no scenario selected" + ("; `run selection` runs negative scenarios only, and positives are "
+                                      "scored from the runs of `run ab` or `run execution`"
+                                      if args.benchmark == "selection" and chosen else ""))
     base = (root / "dry" if args.dry else root) / "runs" / args.benchmark
     counts, interrupted = collections.Counter(), False
     waves = ([i for i in items if i[0].id not in CHAINED], [i for i in items if i[0].id in CHAINED])
@@ -1328,9 +1329,12 @@ def render_report(root, meta, env, scenarios, records, audited, causes):
     out.append("")
 
     # 1. Selection
-    sel = [r for r in records if r["benchmark"] == "selection"]
-    sel_pos = [r for r in sel if r["verdict"] in SCORED and r["kind"] == "positive"]
-    sel_neg = [r for r in sel if r["verdict"] in SCORED and r["kind"] == "negative"]
+    # positives: the full runs with the skills of benchmarks 2 and 3; negatives: `run selection`
+    sel_pos = [r for r in records if r["benchmark"] in ("execution", "ab") and r["arm"] == "with"
+               and r["status"] == "DONE" and r.get("selection") and not r.get("forced")]
+    sel_neg = [r for r in records if r["benchmark"] == "selection" and r["kind"] == "negative"
+               and r["verdict"] in SCORED]
+    sel = sel_pos + sel_neg
     # 2. Execution
     ex = [r for r in records if r["execution_status"] is not None]
     ex_scored = [r for r in ex if r["execution_status"] in SCORED]
@@ -1374,26 +1378,11 @@ def render_report(root, meta, env, scenarios, records, audited, causes):
     for s in scenarios:
         runs = sorted((r for r in sel if r["scenario"] == s.id), key=lambda r: r["rep"])
         if runs:
-            ok = sum(r["verdict"] == "PASS" for r in runs)
             rows.append([s.id, "negative" if s.negative else "positive",
                          ", ".join(s.accepted) or ("none" if s.none_ok else "—"), ", ".join(s.excluded) or "—",
-                         " ".join(r["selection"] if r["verdict"] in SCORED else r["verdict"] for r in runs),
-                         pct(ok, sum(r["verdict"] in SCORED for r in runs))])
+                         " ".join(r["selection"] for r in runs), pct(sum(bool(r["selection_ok"]) for r in runs),
+                                                                     len(runs))])
     out += table(["Scenario", "Kind", "Accepted", "Excluded", "Outcome per repetition", "Correct"], rows) + [""]
-    full_with = [r for r in ex if r.get("selection")]
-    rows = []
-    for s in scenarios:
-        short = [r for r in sel if r["scenario"] == s.id and r["verdict"] in SCORED]
-        long = [r for r in full_with if r["scenario"] == s.id]
-        if short and long:
-            a, b = sum(r["selection_ok"] for r in short) / len(short), sum(r["selection_ok"] for r in long) / len(long)
-            if a != b:
-                rows.append([s.id, " ".join(r["selection"] for r in short), " ".join(r["selection"] for r in long)])
-    if full_with:
-        out += ["### Short runs against full runs", "",
-                "Scenarios whose selection differs between the short runs of this benchmark and the full "
-                "runs of benchmarks 2 and 3. Many rows mean that the turn limit hides late loads.", ""]
-        out += (table(["Scenario", "Short runs", "Full runs"], rows) if rows else ["None."]) + [""]
 
     out += ["## 2. Execution", "", "### Per skill", ""]
     rows = []
@@ -1632,8 +1621,8 @@ def command_plan(args):
     positives = [s for s in chosen if not s.negative]
     negatives = [s for s in chosen if s.negative]
     env = read_json(root / "environment.json")
-    runs = {"selection": len(chosen), "ab": 2 * len(positives), "judge": 2 * len(positives)}
-    kinds = {"selection": "selection", "ab": "full", "judge": "judge"}
+    runs = {"selection": len(negatives), "ab": 2 * len(positives), "judge": 2 * len(positives)}
+    kinds = {"selection": "full", "ab": "full", "judge": "judge"}
     print(f"Scenarios: {len(chosen)} ({len(positives)} positive, {len(negatives)} negative); "
           f"skills: {len({s.skill for s in chosen})}; source: {'campaign' if src != REPO else 'repository'}")
     print(f"Per repetition and for {args.reps} repetitions (USD; cap = runs × cap per call):")
@@ -1645,12 +1634,13 @@ def command_plan(args):
         print(f"  {name:<9} {count:4d} calls  cap {cap:7.2f}  estimate {estimate:6.2f}"
               f"   | x{args.reps}: {count * args.reps:5d} calls, estimate {estimate * args.reps:7.2f}")
     print(f"  total over {args.reps} repetitions: estimate {total_estimate:.2f}, caps {total_cap:.2f}")
+    print("  (selection runs the negative scenarios; positives are read from the ab runs with the skills)")
     print("  (`run execution` alone: one call per positive scenario; benchmark 2 normally reads the ab runs)")
-    tally = collections.Counter(" or ".join(options) for s in positives for options in s.needs)
-    print("Needs of the positive scenarios: " + ", ".join(f"{k} {v}" for k, v in tally.most_common()))
+    tally = collections.Counter(" or ".join(options) for s in chosen for options in s.needs)
+    print("Needs of the scenarios: " + ", ".join(f"{k} {v}" for k, v in tally.most_common()))
     if env:
         blocked = [f"{s.id} ({', '.join(unmet_needs(s, env.get('needs') or {}))})"
-                   for s in positives if unmet_needs(s, env.get("needs") or {})]
+                   for s in chosen if unmet_needs(s, env.get("needs") or {})]
         print(f"Would be ENV with the recorded environment: {', '.join(blocked) or 'none'}")
     print("No agent was called.")
     return 0

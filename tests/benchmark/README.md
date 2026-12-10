@@ -5,7 +5,7 @@ model, `claude-opus-5-5`. It answers three questions, each with its own file:
 
 | Benchmark | Question | Runs per repetition | Scored by | Verdict per skill |
 | --- | --- | --- | --- | --- |
-| [1. Selection](1-selection.md) | Does the agent load the right skill, and never an excluded one? | 128 short runs with the skills (87 positive, 41 negative) | The harness, from the transcript | Reliable, fragile or failing |
+| [1. Selection](1-selection.md) | Does the agent load the right skill, and never an excluded one? | 41 runs of the negative scenarios; the 87 positives are read from the runs with the skills of benchmark 3 | The harness, from the transcript | Reliable, fragile or failing |
 | [2. Execution](2-execution.md) | When the agent follows the skill, is the result right? | The 87 runs with the skills of benchmark 3 | A blinded judge, checked by a person | Reliable, irregular or failing |
 | [3. Added value](3-added-value.md) | Does the agent do better with the skills than without them? | 87 pairs: the same scenario with and without the skills | The same judge, blind to the arm | Demonstrated, probable, none measurable or negative |
 
@@ -34,7 +34,7 @@ $B plan --campaign $C --reps 3
 $B preflight --campaign $C --no-agent
 $B run ab --campaign $C --rep 1 --dry --only WFS-01 WFS-03
 
-# 1. Pilot, about $30: check isolation (4 short calls), then one repetition of the panel
+# 1. Pilot, about $23: check isolation (4 short calls), then one repetition of the panel
 $B preflight --campaign $C
 $B run selection --campaign $C --rep 1 --panel
 $B run ab --campaign $C --rep 1 --panel
@@ -54,10 +54,9 @@ $B report --campaign $C
 $B publish --campaign $C --name $(date +%F)-opus
 ```
 
-- **Pilot.** It measures the real cost and the quota used (`/usage` before and after). Its
-  report also compares the short selection runs with the full runs of the same scenarios
-  (see [1-selection.md](1-selection.md#limits)). Change nothing between the pilot and
-  step 2; if the skills, scenarios or settings change, start a new campaign directory.
+- **Pilot.** It measures the real cost and the quota used (`/usage` before and after).
+  Change nothing between the pilot and step 2; if the skills, scenarios or settings
+  change, start a new campaign directory.
 - **Interruptions.** A usage limit stops the command with exit code 2, and Ctrl-C with
   exit code 130. Unfinished runs, and both arms of an unfinished pair, are kept aside as
   `*.aborted-<time>`. The same command resumes; finished runs are never run again.
@@ -156,17 +155,19 @@ Raw campaigns stay outside the repository; archive them with
 
 ## Costs
 
-Nominal estimates for Opus from earlier runs, in API-equivalent dollars; on a subscription
-they consume quota instead. `plan` prints them with the caps (calls × cap per call).
+Costs measured with Opus in December 2026, in API-equivalent dollars: on a subscription,
+the runs consume its quota and no API key is used (`api_key_source` is `none`). `plan`
+prints the estimates with the caps (calls × cap per call).
 
 | Per repetition | Calls | Estimate | Cap per call |
 | --- | --- | --- | --- |
-| Selection, short runs | 128 | ~$15 | $0.50 |
-| A/B, which includes execution | 174 | ~$61 | $3 |
-| Judge | 174 | ~$26 | $1 |
-| **Total** | 476 | **~$100**, so ~$300 for three repetitions | |
+| Selection, negative scenarios | 41 | ~$9 | $3 |
+| A/B, which includes execution and the selection of positives | 174 | ~$38 | $3 |
+| Judge | 174 | ~$21 | $1 |
+| **Total** | 389 | **~$68**, so ~$205 for three repetitions | |
 
-The pilot (panel, one repetition) costs about $30 and `preflight` less than $1.
+The pilot (panel, one repetition) costs about $23 and `preflight` less than $1. A
+repetition takes about one hour with three runs in parallel.
 
 ## Prerequisites
 

@@ -10,17 +10,27 @@ before choosing. It is scored without a judge. Common rules are in the
 
 ## Runs
 
-- Every scenario of `tests/<skill>.md`: 87 positive and 41 negative (`-N`), with the 25
-  skills installed, three repetitions.
-- The prompt is the French prompt of the scenario, unchanged.
-- Each run stops after 5 turns (`--max-turns 5`) and costs about $0.12: selection happens
-  in the first turns, and the task itself is scored in [benchmark 2](2-execution.md).
-- WFS-03 runs without the output of WFS-01: its prompt is enough to choose a skill.
-- Scenario needs are ignored: no tool is required to choose a skill.
+Every scenario of `tests/<skill>.md`, with the 25 skills installed, three repetitions, in
+full runs: the same call as in benchmark 3, with no turn cap.
+
+- **The 87 positive scenarios** are read from the runs with the skills of
+  [benchmark 3](3-added-value.md), which run anyway: no separate call.
+- **The 41 negative scenarios** (`-N`) run with `run selection`, with the skills and the
+  French prompt unchanged. They are scored by the harness only, not by the judge. A
+  negative scenario whose needs are missing is ENV.
+- Runs under `--force-skill` are left out: their prompt names the skill.
 
 ```bash
-python3 tests/benchmark/bench.py run selection --campaign $C --rep 1
+python3 tests/benchmark/bench.py run ab --campaign $C --rep 1          # positives, with benchmark 3
+python3 tests/benchmark/bench.py run selection --campaign $C --rep 1   # negatives
 ```
+
+**Why no turn cap.** The first version stopped selection runs after 5 turns, to save
+cost. In the December 2026 campaign, 9 scenarios gave a different outcome in the capped
+and the full runs, and 8 of them loaded the skill only in the full run. That run loaded
+it as its first action, while the capped run finished the task without it. The cap
+changed what the agent did, not only when it stopped. A full run costs about $0.22
+against $0.19 for a capped one.
 
 ## Scoring
 
@@ -65,7 +75,6 @@ loads an excluded skill: in `tests/geopf-wfs-download.md`, WFS-N1 checks that
 | --- | --- | --- |
 | Per skill | Skill | Positives loaded, false triggers, verdict |
 | Per scenario | Scenario | Kind, accepted and excluded skills, outcome per repetition, correct runs |
-| Short runs against full runs | Scenario whose selection differs between the short runs and the full runs of benchmarks 2 and 3 | Outcomes in both |
 
 ## Reading the results
 
@@ -76,14 +85,15 @@ loads an excluded skill: in `tests/geopf-wfs-download.md`, WFS-N1 checks that
 | `wrong` on negatives | The description is broader than the skill | Add the excluded case and the skill to use instead, with its exact name |
 | Same scenario PASS and FAIL across repetitions | The choice is borderline | Read the transcripts; one repetition is not a verdict |
 
-Change the description, then rerun the selection benchmark of that skill in a new
-campaign: `run selection --only <skill>` costs about $1 per repetition.
+Change the description, then measure that skill again in a new campaign: `run execution
+--only <skill>` for its positive scenarios and `run selection --only <skill>` for its
+negative ones. The judge is not needed to read the selection.
 
 ## Limits
 
-- **Turn limit.** A skill loaded after the fifth turn counts as `none`. The table *Short
-  runs against full runs* shows how often this happens; if it lists many scenarios, raise
-  `SELECTION_TURNS` in `bench.py` and start a new campaign.
+- **Positives and negatives in different runs.** Positives come from the A/B runs, where
+  the agent also does the task; negatives run on their own. Both are full runs with the
+  same call, so the agent sees no difference.
 - **What counts as a load.** A skill read in a way the patterns above miss is not seen,
   for example through a script that prints it. Its transcript still shows the call.
 - **One model.** A smaller model may choose differently; the
