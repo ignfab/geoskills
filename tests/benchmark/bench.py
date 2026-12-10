@@ -738,7 +738,7 @@ def base_summary(ctx, scenario, benchmark, arm, rep):
             "started": now(), "workdir": None, "duration_s": None, "turns": None, "cost_usd": None,
             "exit_code": None, "stop": None, "capped": False, "skills_loaded": [], "loaded_via": {},
             "other_skills_loaded": [], "selection": None, "selection_ok": None, "installs": 0,
-            "contamination": "", "isolation": [], "global_skills": [],
+            "contamination": "", "isolation": [], "global_skills": [], "plugins": [],
             "data_changed": {"added": [], "modified": [], "removed": []}, "piped_downloads": [],
             "status": "DONE", "reason": ""}
 
@@ -760,6 +760,7 @@ def summarize(ctx, run_dir, workdir, scenario, benchmark, arm, rep, code, error,
         "skills_loaded": loaded, "loaded_via": {s: how[s] for s in loaded},
         "other_skills_loaded": [s for s in order if s not in ours],
         "global_skills": sorted(set(init.get("skills") or []) - ours),
+        "plugins": sorted(p if isinstance(p, str) else str(p.get("name")) for p in init.get("plugins") or []),
         "data_changed": data_changes(workdir, ctx.manifest),
         "piped_downloads": [redact(c, workdir)[:300] for c in commands if PIPED.search(c)],
     })
@@ -848,14 +849,15 @@ def run_item(ctx, args, base, scenario, arms):
         return base / scenario.after / f"{arm}-{args.rep}" if full and scenario.after else None
 
     if args.dry:  # prepare the folders as an agent would find them, without calling one
+        missing = unmet_needs(scenario, ctx.needs) if full and ctx.needs else []  # needs unknown before preflight
         for arm, run_dir in dirs.items():
             if run_dir.exists():
                 shutil.rmtree(run_dir)
             run_dir.mkdir(parents=True)
             prepare(run_dir / "work", ctx, arm, prerequisite_of(arm))
             (run_dir / "prompt.txt").write_text(prompt_for(scenario, args, full)[0] + "\n", encoding="utf-8")
-            ctx.say(str(run_dir))
-            counts["prepared"] += 1
+            ctx.say(str(run_dir) + (f"  (would be ENV, missing: {', '.join(missing)})" if missing else ""))
+            counts["would be ENV" if missing else "prepared"] += 1
         return counts
 
     statuses = {arm: (read_json(d / "summary.json") or {}).get("status") for arm, d in dirs.items()}
@@ -1249,14 +1251,25 @@ def ab_pairs(records):
     return pairs
 
 
-def pair_counts(pairs):
-    """(scored pairs, A pass, B pass, A only, B only) for {key: {arm: record}}."""
-    scored = [p for p in pairs if all(p.get(a, {}).get("verdict") in SCORED for a in ("with", "without"))]
-    a_pass = sum(p["with"]["verdict"] == "PASS" for p in scored)
-    b_pass = sum(p["without"]["verdict"] == "PASS" for p in scored)
-    a_only = sum(p["with"]["verdict"] == "PASS" and p["without"]["verdict"] == "FAIL" for p in scored)
-    b_only = sum(p["with"]["verdict"] == "FAIL" and p["without"]["verdict"] == "PASS" for p in scored)
+def result_value(record):
+    """PASS or FAIL on the judge's final result alone, leaving out the checklist and conduct."""
+    if record.get("verdict") not in SCORED or not record.get("judge"):
+        return None
+    return "PASS" if record["judge"].get("result") == "pass" else "FAIL"
+
+
+def pair_counts(pairs, value=lambda r: r.get("verdict")):
+    """(scored pairs, A pass, B pass, A only, B only) for [{arm: record}], on the PASS/FAIL that value gives."""
+    scored = [p for p in pairs if all(value(p.get(a, {})) in SCORED for a in ("with", "without"))]
+    a_pass = sum(value(p["with"]) == "PASS" for p in scored)
+    b_pass = sum(value(p["without"]) == "PASS" for p in scored)
+    a_only = sum(value(p["with"]) == "PASS" and value(p["without"]) == "FAIL" for p in scored)
+    b_only = sum(value(p["with"]) == "FAIL" and value(p["without"]) == "PASS" for p in scored)
     return scored, a_pass, b_pass, a_only, b_only
+
+
+def arm_checklist(pairs, arm):
+    return fmt(mean(checklist_score(p[arm]["judge"]) for p in pairs if p[arm].get("judge")))
 
 
 def read_audit(root):
@@ -1325,6 +1338,7 @@ def render_report(root, meta, env, scenarios, records, audited, causes):
     pairs = ab_pairs(records)
     main_pairs = [p for (sid, _), p in pairs.items() if not (by_id.get(sid) and by_id[sid].control)]
     scored, a_pass, b_pass, a_only, b_only = pair_counts(main_pairs)
+    r_scored, r_a, r_b, r_a_only, r_b_only = pair_counts(main_pairs, result_value)
 
     out += ["## Overview", ""]
     out += table(["Benchmark", "Question", "Result"], [
@@ -1338,6 +1352,12 @@ def render_report(root, meta, env, scenarios, records, audited, causes):
          f"{len(scored)} pairs: with {pct(a_pass, len(scored))}, without {pct(b_pass, len(scored))}; "
          f"with only {a_only}, without only {b_only}; p = {fmt(mcnemar(a_only, b_only), 4)}: "
          f"**{added_value_verdict(a_only, b_only) if scored else '—'}**"],
+        ["3. Added value, result alone", "Is the final result right more often with the skills? "
+         "The judge's `result` only, without the checklist and conduct",
+         f"{len(r_scored)} pairs: with {pct(r_a, len(r_scored))}, without {pct(r_b, len(r_scored))}; "
+         f"with only {r_a_only}, without only {r_b_only}; p = {fmt(mcnemar(r_a_only, r_b_only), 4)}: "
+         f"{added_value_verdict(r_a_only, r_b_only) if r_scored else '—'}; mean checklist with "
+         f"{arm_checklist(scored, 'with')}, without {arm_checklist(scored, 'without')}"],
     ])
     out.append("")
 
@@ -1415,21 +1435,28 @@ def render_report(root, meta, env, scenarios, records, audited, causes):
         if not own:
             continue
         sc, ap, bp, ao, bo = pair_counts([p for s, p in own if not s.control])
+        rs, ra, rb, _, _ = pair_counts([p for s, p in own if not s.control], result_value)
         controls_only = all(s.control for s, _ in own)
         cost = [fmt(mean(p[a].get("cost_usd") for p in sc)) for a in ("with", "without")]
         turns = [fmt(mean(p[a].get("turns") for p in sc), 1) for a in ("with", "without")]
         rows.append([f"`{skill}`", len(sc), pct(ap, len(sc)), pct(bp, len(sc)), ao, bo, fmt(mcnemar(ao, bo), 4),
                      "controls only" if controls_only else (added_value_verdict(ao, bo) if sc else "—"),
+                     f"{ra}/{len(rs)} / {rb}/{len(rs)}" if rs else "—",
+                     f"{arm_checklist(sc, 'with')} / {arm_checklist(sc, 'without')}" if sc else "—",
                      " / ".join(cost), " / ".join(turns)])
     out += table(["Skill", "Pairs", "With PASS", "Without PASS", "With only", "Without only", "p", "Verdict",
-                  "Cost $ with / without", "Turns with / without"], rows)
+                  "Result right with / without", "Checklist with / without", "Cost $ with / without",
+                  "Turns with / without"], rows)
     out += ["", "### Per scenario", ""]
     rows, controls = [], []
     for s in scenarios:
         reps = sorted(rep for (sid, rep) in pairs if sid == s.id)
         if reps:
-            a = " ".join(pairs[(s.id, rep)].get("with", {}).get("verdict", "—") for rep in reps)
-            b = " ".join(pairs[(s.id, rep)].get("without", {}).get("verdict", "—") for rep in reps)
+            def shown(r):  # a FAIL whose final result is right failed on the checklist or conduct
+                return r.get("verdict", "—") + (" (result right)" if r.get("verdict") == "FAIL"
+                                                and result_value(r) == "PASS" else "")
+            a = " ".join(shown(pairs[(s.id, rep)].get("with", {})) for rep in reps)
+            b = " ".join(shown(pairs[(s.id, rep)].get("without", {})) for rep in reps)
             (controls if s.control else rows).append([s.id, a, b, s.watch or "—"])
     out += table(["Scenario", "With, per repetition", "Without, per repetition", "Watch without the skill"], rows)
     if controls:

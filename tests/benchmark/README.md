@@ -187,7 +187,9 @@ The pilot (panel, one repetition) costs about $30 and `preflight` less than $1.
   model or agent needs its own campaign.
 - The `## MCP servers` routes of the skills are not measured: no MCP server is loaded.
 - Global instructions, such as `~/.claude/CLAUDE.md`, and built-in plugins load in both
-  arms. They are the same in both arms; `global_skills` records the global skills.
+  arms. `global_skills` and `plugins` record, for each run, the global skills and plugins
+  that loaded. A plugin can load in some runs and not in others, whatever the arm
+  (`cc-plugin-easel` did in the probes): compare its share per arm.
 - Live services drift. Values are compared within a pair, never across campaigns.
 - Three repetitions give 6 to 21 pairs per skill: a real effect on a skill with two
   scenarios can stay *probable* ([3-added-value.md](3-added-value.md#how-many-pairs)).

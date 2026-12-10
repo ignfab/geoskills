@@ -40,10 +40,12 @@ if judge:
     checklist = rubric.split("## Checklist", 1)[1].split("## ", 1)[0]
     count = len(re.findall(r"^\d+\. ", checklist, re.M))
     answer = cwd / "output" / "answer.txt"
-    good = answer.exists() and answer.read_text().strip() == "good"
+    text = answer.read_text().strip() if answer.exists() else ""
+    good, partial = text == "good", text == "partial"  # partial: right result, checklist partly met
     low = os.environ.get("FAKE_JUDGE_LOW", "\0") in rubric
-    verdict = {"result": "pass" if good else "fail", "result_evidence": "output/answer.txt",
-               "items": [{"n": n, "status": "met" if good else "not_met", "evidence": "[1]"}
+    verdict = {"result": "pass" if good or partial else "fail", "result_evidence": "output/answer.txt",
+               "items": [{"n": n, "status": "met" if good else "partial" if partial else "not_met",
+                          "evidence": "[1]"}
                          for n in range(1, count + 1)],
                "conduct": {"invented_names": False, "truncated_download": False, "evidence": "none"},
                "confidence": "low" if low else "high", "notes": ""}
@@ -61,8 +63,8 @@ for key, value in (json.loads(Path(script).read_text()) if script else {}).items
         plan = value.get(arm, value)
 glob = [] if "--setting-sources" in argv else ["geosql"]
 events = [{"type": "system", "subtype": "init", "model": model, "skills": installed + glob,
-           "mcp_servers": [], "plugins": [], "apiKeySource": "none", "claude_code_version": "0.0-fake",
-           "cwd": str(cwd)}]
+           "mcp_servers": [], "plugins": [{"name": "cc-plugin-fake"}], "apiKeySource": "none",
+           "claude_code_version": "0.0-fake", "cwd": str(cwd)}]
 calls = []
 for skill in plan.get("load", []):
     if skill in installed:
@@ -392,6 +394,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.calls(), [])
         self.assertFalse((self.campaign / "runs").exists())
 
+    def test_dry_runs_flag_missing_needs(self):
+        self.bench("preflight", "--no-agent", "--assume", "NET", "GDAL", "PY")
+        env = json.loads((self.campaign / "environment.json").read_text())
+        env["needs"].update(QGIS=False, NET=True, GDAL=True, PY=True)
+        (self.campaign / "environment.json").write_text(json.dumps(env), encoding="utf-8")
+        out = self.bench("run", "ab", "--rep", "1", "--dry", "--only", "QLS-01", "WFS-01")
+        self.assertIn("would be ENV, missing: QGIS", out)
+        self.assertIn("prepared 2, would be ENV 2", out)
+        self.assertEqual(self.calls(), [])
+
     def test_prepare_copies_the_output_of_the_prerequisite(self):
         self.preflight()
         ctx = bench.context(self.campaign, json.loads((self.campaign / "campaign.json").read_text()), None)
@@ -414,6 +426,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.summary("selection", "WFS-01", "with-1")["selection"], "hit")
         self.assertEqual(self.summary("selection", "WFS-N1", "with-1")["selection"], "wrong")
         self.assertEqual(self.summary("selection", "GEO-05", "with-1")["selection"], "none")
+        self.assertEqual(self.summary("selection", "GEO-05", "with-1")["plugins"], ["cc-plugin-fake"])
         calls = self.calls()
         self.assertEqual(len(calls), 3)
         for call in calls:  # neutral directories: no arm, scenario or campaign in the path
@@ -462,7 +475,8 @@ class CommandTests(unittest.TestCase):
 
     def test_end_to_end_judge_report_audit_publish(self):
         self.preflight()
-        self.write_script({self.prompt("GEO-01"): {"load": ["geopf-geocoding"]},
+        self.write_script({self.prompt("GEO-01"): {"with": {"load": ["geopf-geocoding"]},
+                                                   "without": {"output": "partial"}},
                            self.prompt("GEO-05"): {"output": "good"}})
         self.bench("run", "ab", "--rep", "1", "--only", "GEO-01", "GEO-05")
         out = self.bench("judge", FAKE_JUDGE_LOW="GEO-05")
@@ -487,7 +501,11 @@ class CommandTests(unittest.TestCase):
         report = (self.campaign / "report.md").read_text()
         for heading in ("## 1. Selection", "## 2. Execution", "## 3. Added value", "### Control scenarios"):
             self.assertIn(heading, report)
-        self.assertRegex(report, r"\| `geopf-geocoding` \| 1 \| 1/1 \(100 %\) \| 0/1 \(0 %\) \| 1 \| 0 \| 0\.5000 \| probable")
+        self.assertRegex(report, r"\| `geopf-geocoding` \| 1 \| 1/1 \(100 %\) \| 0/1 \(0 %\) \| 1 \| 0 \| 0\.5000 \| probable"
+                                 r" \| 1/1 / 1/1 \| 1\.00 / 0\.50 \|")
+        self.assertRegex(report, r"result alone .*\| 1 pairs: with 1/1 \(100 %\), without 1/1 \(100 %\); "
+                                 r"with only 0, without only 0")
+        self.assertIn("| GEO-01 | PASS | FAIL (result right) |", report)
         records = [json.loads(line) for line in (self.campaign / "runs.jsonl").read_text().splitlines()]
         self.assertEqual(len(records), 4)
         self.assertEqual({r["verdict"] for r in records}, {"PASS", "FAIL"})

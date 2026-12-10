@@ -42,6 +42,16 @@ installing the skills changes, triggering included.
 | FAIL | FAIL | The skill does not solve the task (see benchmark 2) |
 | FAIL | PASS | Unfavourable pair: the skill misled the agent |
 
+### The result alone
+
+A run can reach the right result and still FAIL, because a checklist item is only
+`partial` or a conduct fault was found: it read no capabilities before querying, gave no
+access date, or left a check implicit. The report therefore counts the pairs a second
+time on the judge's `result` alone, and gives the mean checklist score of each arm. The
+verdict stays the one of the full rule; the second count says how much of it comes from
+the result and how much from the procedure. In the pilot of December 2026, 13 of the 15
+runs without the skills that failed had the right result.
+
 ## Verdicts
 
 Let *b* be the favourable pairs and *c* the unfavourable ones. If the skills changed
@@ -89,9 +99,9 @@ there.
 
 | Table | One row per | Columns |
 | --- | --- | --- |
-| Overview | Benchmark | Pairs, PASS rate per arm, favourable and unfavourable pairs, *p*, overall verdict |
-| Per skill | Skill | Pairs, PASS with, PASS without, favourable, unfavourable, *p*, verdict, mean cost and turns per arm |
-| Per scenario | Scenario | Verdict per repetition in each arm, and the trap that the run without the skills should fall into (*Watch in B*) |
+| Overview | Benchmark | Pairs, PASS rate per arm, favourable and unfavourable pairs, *p*, overall verdict; the same on the result alone, with the mean checklist score per arm |
+| Per skill | Skill | Pairs, PASS with, PASS without, favourable, unfavourable, *p*, verdict, right results and mean checklist score per arm, mean cost and turns per arm |
+| Per scenario | Scenario | Verdict per repetition in each arm, marked *(result right)* when a FAIL had the right result, and the trap that the run without the skills should fall into (*Watch in B*) |
 | Control scenarios | Control scenario | Verdict per repetition in each arm |
 
 ## Limits
@@ -105,6 +115,10 @@ there.
   skills add to Opus with these tools, not what they add to an agent with no knowledge.
 - **One model.** A smaller model may gain more from the skills; the
   [model sweep](../ab-testing.md#model-sensitivity) addresses selection across models.
+- **Checklists written with the skills.** The checklist items come from the same authors
+  as the skills, and often name a step that the skill teaches. A run without the skills
+  that skips such a step fails even with the right result: read the verdict with the
+  count on the result alone.
 - **Effort.** A pair where both runs pass can still differ in cost, turns or risk. The
   per-skill table gives the cost and turns; the verdict counts results only.
 - **Live data.** A service that changes between two campaigns can change a verdict;
