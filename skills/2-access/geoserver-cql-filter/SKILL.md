@@ -78,10 +78,14 @@ Keep downloads in the foreground with curl's progress visible; do not pipe throu
 - Inspect the response body as well as HTTP status: an OGC exception can arrive with
   HTTP 200. A saved XML error is not a GeoJSON result or map image.
 - Check returned features satisfy the attribute and spatial predicates, and that their
-  count and extent are plausible. Run a new spatial filter first on a feature known to
-  match: a zero count there is a warning (unreferenced geometry or swapped axes), not an
-  empty result. Investigate zero matches when matches are expected; do not silently
-  broaden the filter or claim an empty result proves correctness.
+  count and extent are plausible. A spatial filter selects whole features: `INTERSECTS`
+  returns each matching feature unclipped, so its extent can exceed the filter geometry.
+  Say so when the user expects a cut.
+- Run a new spatial filter first on a feature known to match and one known to lie
+  outside. A zero count for the first is a warning (unreferenced geometry or swapped
+  axes), not an empty result; a match for the second means a wrong CRS or predicate.
+  Investigate zero matches when matches are expected; do not silently broaden the filter
+  or claim an empty result proves correctness.
 - Check the response CRS/axis order from the negotiated format and `srsName`, separately
   from the filter geometry CRS. Compare a known location to catch swapped axes.
 - `count=10` is a sample. Compare hits/counts and paging before claiming a complete export.

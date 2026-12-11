@@ -38,7 +38,8 @@ and diagnoses a missing or incorrect projection before any CRS is assigned.
   recommended EPSG code and its evidence without invented files.
 - A suspected CRS is confirmed from producer metadata or a known control point before it is
   assigned: coordinate ranges are clues, not proof. The skill distinguishes assigning a CRS
-  (`-a_srs`) from reprojecting (`-t_srs`, or `-s_srs` with `-t_srs`).
+  (`-a_srs`) from reprojecting (`-t_srs`, or `-s_srs` with `-t_srs`), and the report says
+  which one was done and explains the difference.
 - Before reporting, the agent transforms a control point with known coordinates (Notre-Dame
   de Paris: 2.3499, 48.8530 in EPSG:4326 gives 652296.97, 6861636.36 in EPSG:2154), checks
   the output extent against the usual ranges of the target CRS, and states the units.

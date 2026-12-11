@@ -84,9 +84,11 @@ x, y = to_l93.transform(2.3522, 48.8566)   # (652469.02, 6862035.26)
   Lambert II; small values may be degrees or local projected coordinates.
 - Confirm a suspected CRS from the producer's metadata or a known control point before
   assigning it. A misplaced dataset can also have swapped axes or incorrect georeferencing.
-- Use `-a_srs` only to correct CRS metadata when the coordinates already belong to that
-  confirmed CRS. Use `-s_srs <confirmed_source> -t_srs <target>` to correct the source
-  metadata and transform coordinates in one operation.
+- Assigning and reprojecting are different operations. Assigning (`-a_srs`) declares the
+  CRS of coordinates that already belong to it and leaves the numbers unchanged: use it
+  only to correct CRS metadata, once that CRS is confirmed. Reprojecting (`-t_srs`)
+  computes new coordinates in another CRS. `-s_srs <confirmed_source> -t_srs <target>`
+  does both: it corrects the source metadata, then transforms the coordinates.
 
 ## Validate the output
 
@@ -101,8 +103,9 @@ x, y = to_l93.transform(2.3522, 48.8566)   # (652469.02, 6862035.26)
 ## Report the result
 
 Report source/edition/date (or unknown), output path/format, CRS/units, extent/counts
-(or raster dimensions), method and checks. Separate failures, warnings and unperformed
-checks. Advice-only requests need evidence, not invented files.
+(or raster dimensions), method and checks. When a CRS was missing or wrong, say whether it
+was assigned or reprojected, and explain the difference to the user. Separate failures,
+warnings and unperformed checks. Advice-only requests need evidence, not invented files.
 
 ## References
 
