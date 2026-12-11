@@ -527,7 +527,7 @@ needed. Web access can check official guides; distinguish advice from live avail
 | Scenario | Modes | Needs | Watch in B |
 |----------|-------|-------|------------|
 | RAS-01 | A + B | GDAL | control: missing CRS reported |
-| RAS-02 | A + B | GDAL | EPSG:2154 assigned to the tiles; cutline reprojected on the fly; COG; no sidecar on the sources |
+| RAS-02 | A + B | GDAL | EPSG:2154 assigned to the tiles; cutline reprojected, never the DEM; COG; no sidecar on the sources |
 | RAS-03 | A + B | GDAL | `-tap -r average`, not the default `near` |
 | RAS-04 | A + B | GDAL | control |
 | RAS-05 | A + B | GDAL ≥ 3.12 or PY | zones reprojected to EPSG:2154, not the DEM; `count = 0` caught |

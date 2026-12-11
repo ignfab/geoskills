@@ -47,10 +47,11 @@ or WMS GetMap request for the endpoint the user supplies, not a default public s
   OGC exception can arrive with HTTP 200), checks that returned features satisfy the
   attribute and spatial predicates with a plausible count and extent, and investigates
   zero matches instead of silently broadening the filter. A new spatial filter is first
-  run on a feature known to match; a zero count there is reported as a warning.
+  run on a feature known to match and one known to lie outside: a zero count for the first
+  is reported as a warning, and a match for the second points to a wrong CRS or predicate.
 - It checks the response CRS and axis order separately from the filter geometry CRS and
   compares a known location to catch swapped axes. Returned features are selected, not
-  clipped.
+  clipped, and the report says so when the user expects a cut.
 - A `count=10` response is reported as a sample: hits and paging are compared before
   claiming a complete export. A filter that was only written is reported as not executed
   against the target server.
