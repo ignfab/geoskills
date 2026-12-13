@@ -10,7 +10,8 @@ coverage, grid and COG structure of its outputs.
 
 ## When to use it
 
-- Read the size, resolution, CRS, nodata value and value range of a GeoTIFF or a DEM tile.
+- Read the size, resolution, CRS, nodata value and value range of a GeoTIFF, an ASCII grid
+  (`.asc`) or a DEM tile, even when nothing else is asked.
 - Mosaic DEM tiles into a VRT, clip the mosaic to a municipality and write a COG.
 - Aggregate a DEM to a coarser grid aligned on multiples of the pixel size, by averaging.
 - Produce a hillshade or another DEM derivative with `gdaldem`.

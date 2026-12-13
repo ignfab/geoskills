@@ -15,6 +15,7 @@ bundled helper writes the summary as JSON, a long-form CSV and Markdown in a new
   zeros (`01001`), keeping missing values as their own category.
 - Summarize geometric measures such as areas, computed in a projected CRS with meter axes.
 - Summarize the fields of a CSV, or of a discovered layer in a vector file such as a GeoPackage.
+- Summarize a short list of values or codes given in the request.
 
 ## When to use another skill
 
