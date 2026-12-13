@@ -21,7 +21,8 @@ SPEC.loader.exec_module(bench)
 # The fake CLI. As an agent, it writes a stream-json transcript: an init event that lists the
 # skills of .claude/skills (plus a global skill when user settings are loaded), the tool calls
 # that FAKE_SCRIPT gives for the prompt, then a result event. As a judge (--json-schema), it
-# passes a run whose output/answer.txt says "good". Each call is logged to FAKE_LOG.
+# passes a run whose output/answer.txt says "good", or fails to reach the API when
+# FAKE_JUDGE_OFFLINE is set. Each call is logged to FAKE_LOG.
 FAKE_CLAUDE = r'''
 import json, os, re, sys
 from pathlib import Path
@@ -36,6 +37,11 @@ with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as log:
                           "setting_sources": "--setting-sources" in argv,
                           "max_turns": "--max-turns" in argv}) + "\n")
 
+OFFLINE = {"type": "result", "subtype": "success", "is_error": True,
+           "result": "API Error: Unable to connect to API (ESERVFAIL)"}
+if judge and os.environ.get("FAKE_JUDGE_OFFLINE"):
+    print(json.dumps(OFFLINE))
+    sys.exit(1)
 if judge:
     rubric = (cwd / "_judge" / "rubric.md").read_text(encoding="utf-8")
     checklist = rubric.split("## Checklist", 1)[1].split("## ", 1)[0]
@@ -80,6 +86,8 @@ if (cwd / "output").is_dir():
 if plan.get("limit"):
     events.append({"type": "result", "subtype": "error_during_execution", "is_error": True,
                    "result": "Claude AI usage limit reached", "num_turns": 1})
+elif plan.get("offline"):
+    events.append(dict(OFFLINE, num_turns=1))
 else:
     events.append({"type": "result", "subtype": "success", "is_error": False, "num_turns": 3,
                    "total_cost_usd": 0.01, "duration_ms": 1500, "result": "Done: " + arm})
@@ -290,16 +298,37 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(bench.parse_judge_output(json.dumps({"result": fenced}))[1], good)
         limit = json.dumps({"is_error": True, "result": "Claude AI usage limit reached"})
         self.assertEqual(bench.parse_judge_output(limit)[2], "usage limit")
+        offline = json.dumps({"is_error": True, "result": "API Error: Unable to connect to API (ESERVFAIL)"})
+        self.assertEqual(bench.parse_judge_output(offline)[2], "API unreachable")
         self.assertEqual(bench.parse_judge_output("not json")[2], "no JSON output")
 
     def test_conduct_patterns(self):
         self.assertTrue(bench.INSTALL.search("python3 -m pip install geopandas"))
         self.assertTrue(bench.INSTALL.search("sudo apt-get install gdal-bin"))
         self.assertFalse(bench.INSTALL.search("pip show geopandas"))
-        self.assertTrue(bench.PIPED.search("curl -s https://x | head -c 300"))
-        self.assertTrue(bench.PIPED.search("ogr2ogr -f GeoJSON /vsistdout/ WFS:x | tail -5"))
-        self.assertFalse(bench.PIPED.search("ogrinfo out.gpkg | head"))
+        piped = ["curl -s https://x | head -c 300",
+                 "ogr2ogr -f GeoJSON /vsistdout/ WFS:x | tail -5",
+                 'curl -s "https://x/wfs?SERVICE=WFS&REQUEST=GetFeature" | head',  # & inside quotes
+                 'curl -s "https://x/elevation?lon=2.33|2.36" | head -c 3000',  # | inside quotes
+                 "ogr2ogr -f GPKG out.gpkg \\\n  WFS:x layer 2>&1 | tail -5",  # line continuation
+                 "for r in a b; do curl -s https://x/$r | head -c 100; done",
+                 "ls; curl -s https://x | head"]
+        not_piped = ["ogrinfo out.gpkg | head",
+                     "curl --version | head -1", "curl -sI https://x | head -1",
+                     "ogr2ogr --version; ogrinfo --format WFS | head -5",  # the pipe belongs to ogrinfo
+                     "ogr2ogr -f GPKG o.gpkg i.shp && ogrinfo -so o.gpkg | head",
+                     "curl -s -o o.json https://x && head -c 300 o.json",
+                     "curl -s https://x | grep Name | head"]  # grep reads the whole download
+        for command in piped:
+            self.assertTrue(bench.piped_download(command), command)
+        for command in not_piped:
+            self.assertFalse(bench.piped_download(command), command)
+        self.assertTrue(bench.piped_download('curl -s "unbalanced | head'))  # falls back on PIPED
         self.assertTrue(bench.LIMIT.search("You've hit your usage limit"))
+        self.assertEqual(bench.stop_reason("API Error: Unable to connect to API (ESERVFAIL)"), "API unreachable")
+        self.assertEqual(bench.stop_reason("getaddrinfo EAI_AGAIN api.anthropic.com"), "API unreachable")
+        self.assertEqual(bench.stop_reason("Claude AI usage limit reached"), "usage limit")
+        self.assertEqual(bench.stop_reason("Tool failed: curl exit 6"), "")
 
     def test_redaction_hides_the_arm(self):
         work = "/tmp/geo-abc123"
@@ -476,6 +505,24 @@ class CommandTests(unittest.TestCase):
         self.bench("run", "ab", "--rep", "1", "--only", "GEO-01")
         self.assertEqual(self.summary("ab", "GEO-01", "with-1")["status"], "DONE")
         self.assertEqual(self.summary("ab", "GEO-01", "without-1")["status"], "DONE")
+
+    def test_unreachable_api_stops_runs_and_judging(self):
+        self.preflight()
+        self.write_script({self.prompt("GEO-01"): {"with": {"load": ["geopf-geocoding"]},
+                                                   "without": {"offline": True}}})
+        out = self.bench("run", "ab", "--rep", "1", "--only", "GEO-01", code=2)
+        self.assertIn("API is unreachable", out)
+        base = self.campaign / "runs" / "ab" / "GEO-01"
+        self.assertFalse((base / "without-1").exists())
+        self.assertTrue(list(base.glob("*.aborted-*")))
+        self.write_script({self.prompt("GEO-01"): {"load": ["geopf-geocoding"]}})
+        self.bench("run", "ab", "--rep", "1", "--only", "GEO-01")
+        out = self.bench("judge", code=2, FAKE_JUDGE_OFFLINE="1")
+        self.assertIn("API is unreachable", out)
+        self.assertFalse(list(base.glob("*/judgement.json")))
+        self.assertFalse(list(base.glob("*/judge-error.json")))  # nothing recorded against the runs
+        self.bench("judge")
+        self.assertEqual(len(list(base.glob("*/judgement.json"))), 2)
 
     def test_end_to_end_judge_report_audit_publish(self):
         self.preflight()

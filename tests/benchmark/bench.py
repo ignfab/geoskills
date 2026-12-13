@@ -26,6 +26,7 @@ import math
 import os
 import random
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -116,6 +117,13 @@ PIPED = re.compile(r"\b(?:curl|wget|ogr2ogr|gdal_translate|gdalwarp|gdal_merge(?
                    r"[^|\n]*\|\s*(?:head|tail)\b")
 LIMIT = re.compile(r"usage limit|limit reached|rate.?limit|out of (?:extra )?usage|quota|"
                    r"too many requests|overloaded", re.I)
+# The CLI could not reach the API (DNS, proxy or network): such a run says nothing about a skill.
+OFFLINE = re.compile(r"Unable to connect to API|\b(?:ESERVFAIL|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|"
+                     r"ETIMEDOUT|ENETUNREACH)\b|getaddrinfo|fetch failed", re.I)
+STOPS = ("usage limit", "API unreachable")  # reasons that stop a command; the same command resumes
+DOWNLOADERS = {"curl", "wget", "ogr2ogr", "gdal_translate", "gdalwarp", "gdal_merge", "gdal_merge.py"}
+NO_DOWNLOAD = {"--version", "--help", "-h", "--formats", "--format", "--long-usage", "-I", "--head"}
+SHELL_PREFIXES = {"do", "then", "else", "time", "env", "nohup", "exec", "command", "!", "{", "("}
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 
@@ -299,6 +307,53 @@ def aside(path):
     return target
 
 
+def stop_reason(text, status=None):
+    """'usage limit' or 'API unreachable' when a CLI error means the command must stop, else ''."""
+    if LIMIT.search(text) or status in (429, 529):
+        return "usage limit"
+    return "API unreachable" if OFFLINE.search(text) else ""
+
+
+def piped_download(command):
+    """True when a download tool pipes its output straight into head or tail.
+
+    Pipelines are cut at ;, &&, || and newlines outside quotes, so `ogr2ogr --version; ogrinfo
+    x | head` is not flagged, while the & of a quoted WFS URL is kept. Version and help calls
+    download nothing. An unparsable command falls back on the PIPED pattern.
+    """
+    text = re.sub(r"\\\n", " ", command)
+    text = re.sub(r"\d*[<>]&\d*|&>>?", " ", text).replace("\n", " ; ")
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return bool(PIPED.search(command))
+    downloading, stage = False, []
+    for token in tokens + [";"]:
+        if token in ("|", "|&"):
+            downloading, stage = is_download(stage), []  # head or tail must read the download itself
+        elif token and set(token) <= set(";&|"):
+            downloading, stage = False, []
+        else:
+            if not stage and downloading and token in ("head", "tail"):
+                return True
+            stage.append(token)
+    return False
+
+
+def is_download(stage):
+    for i, token in enumerate(stage):
+        name = token.lstrip("({")
+        if not name or name in SHELL_PREFIXES or re.fullmatch(r"[A-Za-z_]\w*=.*", name):
+            continue
+        program, args = name.rsplit("/", 1)[-1], stage[i + 1:]
+        if program == "curl" and any(re.fullmatch(r"-[A-Za-z]*I[A-Za-z]*", a) for a in args):
+            return False  # -I, alone or bundled as -sI, asks for the headers only
+        return program in DOWNLOADERS and not NO_DOWNLOAD & set(args)
+    return False
+
+
 def agent_env():
     """The caller's environment without the variables of a parent Claude Code session."""
     return {k: v for k, v in os.environ.items()
@@ -407,6 +462,7 @@ class Context:
     flags: list
     manifest: dict
     stop: threading.Event = field(default_factory=threading.Event)
+    why: str = ""  # the first reason in STOPS that stopped the command
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def say(self, text):
@@ -764,14 +820,15 @@ def summarize(ctx, run_dir, workdir, scenario, benchmark, arm, rep, code, error,
         "global_skills": sorted(set(init.get("skills") or []) - ours),
         "plugins": sorted(p if isinstance(p, str) else str(p.get("name")) for p in init.get("plugins") or []),
         "data_changed": data_changes(workdir, ctx.manifest),
-        "piped_downloads": [redact(c, workdir)[:300] for c in commands if PIPED.search(c)],
+        "piped_downloads": [redact(c, workdir)[:300] for c in commands if piped_download(c)],
     })
     if arm == "with":
         summary["selection"], summary["selection_ok"] = classify(scenario, loaded)
     if error or not result or result.get("is_error"):
         text = " ".join([error, str(result.get("result") or ""), str(result.get("subtype") or ""), stderr[-2000:]])
-        if LIMIT.search(text) or result.get("api_error_status") in (429, 529):
-            summary["status"], summary["reason"] = "ERROR", "usage limit"
+        reason = stop_reason(text, result.get("api_error_status"))
+        if reason:
+            summary["status"], summary["reason"] = "ERROR", reason
         elif error.startswith("timeout") or (result and "budget" in text.lower()):
             # stopped by the harness, as a person would stop a run that goes on: judged as it stands
             summary["capped"], summary["reason"] = True, error or "budget cap reached"
@@ -900,8 +957,9 @@ def run_item(ctx, args, base, scenario, arms):
             cleanup(workdir, summary)
         finally:
             shutil.move(str(workdir), str(run_dir / "work"))
-        if summary["reason"] == "usage limit" or (ctx.stop.is_set() and summary["status"] == "ERROR"):
-            ctx.stop.set()  # a usage limit, or an interrupt that the agent received too
+        if summary["reason"] in STOPS or (ctx.stop.is_set() and summary["status"] == "ERROR"):
+            ctx.why = ctx.why or summary["reason"]
+            ctx.stop.set()  # a usage limit, an unreachable API, or an interrupt the agent received too
             for d in dirs.values():
                 if d.exists():
                     aside(d)
@@ -967,10 +1025,18 @@ def command_run(args):
             break
     print(f"{args.benchmark}, repetition {args.rep}: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
     if ctx.stop.is_set():
-        why = "Interrupted" if interrupted else "Stopped at a usage limit"
-        print(f"{why}. Unfinished runs were kept aside; run the same command again to resume.")
+        print(f"{stopped_because(ctx, interrupted)}. Unfinished runs were kept aside; "
+              "run the same command again to resume.")
         return 130 if interrupted else 2
     return 0
+
+
+def stopped_because(ctx, interrupted):
+    if interrupted:
+        return "Interrupted"
+    if ctx.why == "API unreachable":
+        return "Stopped: the API is unreachable (network, DNS or proxy)"
+    return "Stopped at a usage limit"
 
 
 # --- Judge -----------------------------------------------------------------------------
@@ -1045,8 +1111,7 @@ def parse_judge_output(raw):
         return {}, None, "no JSON output"
     if data.get("is_error"):
         text = str(data.get("result") or data.get("subtype") or "")
-        limited = LIMIT.search(text) or data.get("api_error_status") in (429, 529)
-        return data, None, "usage limit" if limited else f"judge error: {text[:200]}"
+        return data, None, stop_reason(text, data.get("api_error_status")) or f"judge error: {text[:200]}"
     candidate = data.get("structured_output")
     if candidate is None:
         candidate = data.get("result")
@@ -1121,7 +1186,8 @@ def judge_one(ctx, scenario, run_dir, key):
             data, judgement, problem = parse_judge_output(out.read_text(encoding="utf-8", errors="replace"))
             cost += data.get("total_cost_usd") or 0
             stderr = err.read_text(encoding="utf-8", errors="replace")
-            if problem == "usage limit" or (problem and (LIMIT.search(stderr + error) or ctx.stop.is_set())):
+            if problem in STOPS or (problem and (stop_reason(stderr + error) or ctx.stop.is_set())):
+                ctx.why = ctx.why or (problem if problem in STOPS else stop_reason(stderr + error))
                 ctx.stop.set()
                 ctx.say(f"judge {key}: stopped ({problem or error or 'interrupted'})")
                 return "stopped"
@@ -1166,8 +1232,7 @@ def command_judge(args):
     counts, interrupted = pooled(ctx, args.jobs, lambda t: judge_one(ctx, *t), targets)
     print("judge: " + (", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "nothing to judge"))
     if ctx.stop.is_set():
-        print(("Interrupted" if interrupted else "Stopped at a usage limit")
-              + ". Run the same command again to judge the rest.")
+        print(f"{stopped_because(ctx, interrupted)}. Run the same command again to judge the rest.")
         return 130 if interrupted else 2
     return 0
 

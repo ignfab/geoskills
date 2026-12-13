@@ -57,8 +57,8 @@ $B publish --campaign $C --name $(date +%F)-opus
 - **Pilot.** It measures the real cost and the quota used (`/usage` before and after).
   Change nothing between the pilot and step 2; if the skills, scenarios or settings
   change, start a new campaign directory.
-- **Interruptions.** A usage limit stops the command with exit code 2, and Ctrl-C with
-  exit code 130. Unfinished runs, and both arms of an unfinished pair, are kept aside as
+- **Interruptions.** A usage limit, or an API the CLI cannot reach (network, DNS or proxy),
+  stops the command with exit code 2, and Ctrl-C with exit code 130. Unfinished runs, and both arms of an unfinished pair, are kept aside as
   `*.aborted-<time>`. The same command resumes; finished runs are never run again.
 - **Failed runs.** `--retry` runs ENV and ERROR runs again, after a tool was installed or a
   service came back. INVALID runs are not retried: they record what the agent did.
