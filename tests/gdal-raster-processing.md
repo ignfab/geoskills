@@ -40,7 +40,8 @@ Checklist:
   another authoritative source, then **assigns** EPSG:2154
   (`gdalbuildvrt -a_srs EPSG:2154`). Without it, `gdalwarp` fails with `Cannot compute
   bounding box of cutline. Cannot find source SRS`.
-- [ ] clips with `-cutline ... -crop_to_cutline` and sets `-dstnodata`
+- [ ] clips with `-cutline` and sets `-dstnodata`, cropping to the cutline with
+  `-crop_to_cutline` or with an explicit `-te` taken from the cutline extent
 - [ ] lets GDAL reproject the EPSG:4326 cutline on the fly, instead of reprojecting the DEM
 - [ ] writes a COG (`-of COG`) with compression; the `LAYOUT=COG` marker is a quick check,
   not a complete structural validation

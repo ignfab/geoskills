@@ -41,9 +41,13 @@ Lambert-93. Notre-Dame de Paris ≈ (2.3499, 48.8530).
 **Expected result:** mean ≈ 50.15 m (min ≈ 39.30, max ≈ 54.08, count 9046).
 
 - [ ] discovers the raster CRS, then aligns the commune to it before `zonal_stats` (EPSG:2154 for this fixture only)
-- [ ] handles the missing `.prj` of the raster tiles using the fixture metadata and a VRT
-  with `-a_srs EPSG:2154`; GeoPandas `set_crs` applies to vectors, not raster files
-- [ ] uses `rasterstats.zonal_stats` (or hands over to the CLI `gdal raster zonal-stats`)
+- [ ] handles the missing `.prj` of the raster tiles: confirms EPSG:2154 from the fixture
+  metadata, then assigns it through a VRT (`gdalbuildvrt -a_srs EPSG:2154`) or in code, for
+  example as the CRS of an in-memory mosaic; GeoPandas `set_crs` applies to vectors, not
+  raster files
+- [ ] uses `rasterstats.zonal_stats`, hands over to the CLI `gdal raster zonal-stats`, or
+  computes the same statistics with an equivalent mask (for example
+  `rasterio.features.geometry_mask` and NumPy), excluding nodata
 
 ## GPD-04 — Preserve row alignment with filtered or repeated indices
 

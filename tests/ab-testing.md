@@ -577,7 +577,7 @@ All CQL scenarios use supplied metadata and require no live service.
 |----------|-------|-------|------------|
 | GPD-01 | A + B | PY | control |
 | GPD-02 | A + B | PY | `set_crs(2154)` then `to_crs(4326)` |
-| GPD-03 | A + B | PY, GDAL | zones reprojected; raster CRS assigned through a VRT |
+| GPD-03 | A + B | PY, GDAL | zones reprojected; raster CRS confirmed, then assigned through a VRT or in code |
 | GPD-04 | A + B | PY | one statistic per source row despite filtered or repeated indices; source attributes preserved |
 | GPD-N1 | A | NET, GDAL | `geopf-wfs-download` loaded; no Python |
 
