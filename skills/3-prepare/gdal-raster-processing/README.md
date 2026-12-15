@@ -10,7 +10,8 @@ coverage, grid and COG structure of its outputs.
 
 ## When to use it
 
-- Read the size, resolution, CRS, nodata value and value range of a GeoTIFF or a DEM tile.
+- Read the size, resolution, CRS, nodata value and value range of a GeoTIFF, an ASCII grid
+  (`.asc`) or a DEM tile, even when nothing else is asked.
 - Mosaic DEM tiles into a VRT, clip the mosaic to a municipality and write a COG.
 - Aggregate a DEM to a coarser grid aligned on multiples of the pixel size, by averaging.
 - Produce a hillshade or another DEM derivative with `gdaldem`.
@@ -48,7 +49,9 @@ coverage, grid and COG structure of its outputs.
     as not performed: the metadata marker is not proof of conformance;
   - for class rasters, that output values are a subset of the source classes.
 - Zonal statistics require zones in the raster CRS: they are not reprojected, and a
-  mismatch silently yields empty statistics.
+  mismatch silently yields empty statistics. The report states the pixel inclusion rule
+  (centre inside by default, or `--pixels fractional` or `all-touched`) with the pixel
+  count, since the statistics depend on it.
 - A report with source, output, CRS and units, extent, raster dimensions, processing
   choices and checks, separating failed checks, warnings and checks not performed.
 

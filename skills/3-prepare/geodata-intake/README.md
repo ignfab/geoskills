@@ -14,8 +14,9 @@ operation, without changing the source.
 - Check whether received GIS files are ready to use, and list the metadata they lack.
 - Report a missing `.prj` or an undeclared raster CRS without guessing one from the
   coordinates.
-- Examine a CSV with coordinates: delimiter, encoding, coordinate column names and order,
-  and value ranges.
+- Examine a CSV with coordinates and explain how to prepare it for a geographic analysis,
+  without changing it: delimiter, encoding, coordinate column names and order, and value
+  ranges.
 - List the members of an archive before extracting only the required files.
 
 ## When to use another skill

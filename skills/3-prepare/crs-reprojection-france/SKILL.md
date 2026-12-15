@@ -1,6 +1,6 @@
 ---
 name: crs-reprojection-france
-description: Chooses French coordinate reference systems and transforms vectors, rasters, points and heights with GDAL and PROJ. Use when the user wants to reproject data or change its coordinate system, choose an EPSG code for Lambert-93, the CC42–CC50 conic zones, the legacy NTF Lambert zones (extended Lambert II) or the overseas territories, convert GPS coordinates to Lambert-93 or GPS heights to NGF altitudes, or diagnose a missing or incorrect projection.
+description: Chooses French coordinate reference systems and transforms vectors, rasters, points and heights with GDAL and PROJ. Use when the user wants to reproject data or change its coordinate system, choose an EPSG code for Lambert-93, the CC42–CC50 conic zones, the legacy NTF Lambert zones (extended Lambert II) or the overseas territories, convert GPS coordinates to Lambert-93 or GPS heights to NGF altitudes, diagnose a missing or incorrect projection (a layer without a .prj file or displayed in the wrong place), or choose the projected CRS in which to measure an area, a length or a distance. Load it before assigning or transforming a CRS, even for one command, because it lists what quick runs miss (latitude-longitude axis order, assigning versus reprojecting, missing transformation grids, measurements in degrees or Web Mercator). For a format conversion that keeps the CRS use gdal-vector-processing or gdal-raster-processing.
 ---
 
 # French coordinate reference systems
@@ -84,9 +84,11 @@ x, y = to_l93.transform(2.3522, 48.8566)   # (652469.02, 6862035.26)
   Lambert II; small values may be degrees or local projected coordinates.
 - Confirm a suspected CRS from the producer's metadata or a known control point before
   assigning it. A misplaced dataset can also have swapped axes or incorrect georeferencing.
-- Use `-a_srs` only to correct CRS metadata when the coordinates already belong to that
-  confirmed CRS. Use `-s_srs <confirmed_source> -t_srs <target>` to correct the source
-  metadata and transform coordinates in one operation.
+- Assigning and reprojecting are different operations. Assigning (`-a_srs`) declares the
+  CRS of coordinates that already belong to it and leaves the numbers unchanged: use it
+  only to correct CRS metadata, once that CRS is confirmed. Reprojecting (`-t_srs`)
+  computes new coordinates in another CRS. `-s_srs <confirmed_source> -t_srs <target>`
+  does both: it corrects the source metadata, then transforms the coordinates.
 
 ## Validate the output
 
@@ -101,8 +103,9 @@ x, y = to_l93.transform(2.3522, 48.8566)   # (652469.02, 6862035.26)
 ## Report the result
 
 Report source/edition/date (or unknown), output path/format, CRS/units, extent/counts
-(or raster dimensions), method and checks. Separate failures, warnings and unperformed
-checks. Advice-only requests need evidence, not invented files.
+(or raster dimensions), method and checks. When a CRS was missing or wrong, say whether it
+was assigned or reprojected, and explain the difference to the user. Separate failures,
+warnings and unperformed checks. Advice-only requests need evidence, not invented files.
 
 ## References
 

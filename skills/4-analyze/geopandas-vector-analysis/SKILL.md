@@ -1,6 +1,6 @@
 ---
 name: geopandas-vector-analysis
-description: "Processes vector data in Python with GeoPandas: read and write GeoPackage, GeoParquet and Shapefile, reproject with to_crs, spatial joins (sjoin), overlay, clip, buffer, dissolve, and zonal statistics with rasterstats. Use when the user wants to join or intersect layers spatially, build buffers, dissolve or clip features, compute zonal statistics in Python, work with a GeoDataFrame, convert vector formats in a script, or read Géoplateforme WFS data directly into Python."
+description: "Processes vector data in Python with GeoPandas: read and write GeoPackage, GeoParquet and Shapefile, assign or transform a CRS (set_crs, to_crs), spatial joins (sjoin), overlay, clip, buffer, dissolve, and zonal statistics with rasterstats. Use when the user asks for Python, a script, a notebook or a GeoDataFrame on vector data, even for a simple read such as the longitude and latitude of a Shapefile's features, or wants to join or intersect layers spatially, build buffers, dissolve or clip features, convert vector formats in a script, or compute zonal statistics and attach them to the right polygons, even with filtered or repeated indices. Load it before writing the script, because it lists what quick scripts miss (a missing CRS to assign before transforming, joins that multiply rows, statistics attached by index instead of by position). For a plain Géoplateforme WFS download use geopf-wfs-download; to read WFS data directly into Python, use this skill."
 ---
 
 # GeoPandas vector analysis
