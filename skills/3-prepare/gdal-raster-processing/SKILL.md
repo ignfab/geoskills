@@ -80,6 +80,11 @@ gdal raster zonal-stats --stat mean --stat min --stat max \
   -f CSV mnt_l93.tif stats_par_commune.csv
 ```
 
+The statistics depend on which pixels count. By default, a pixel counts when its centre
+falls inside the polygon; `--pixels fractional` weights border pixels by the covered
+fraction, and `--pixels all-touched` counts every pixel the polygon touches. State the
+rule used in the report, with the pixel count.
+
 ## Rules of thumb
 
 - Resampling: `-r near` for categorical data (land cover, classes), `-r bilinear` or
@@ -107,8 +112,9 @@ Before reporting a result, run `gdalinfo -stats <output>` and check:
 ## Report the result
 
 Report source/edition/date (or unknown), output path/format, CRS/units, extent/counts
-(or raster dimensions), method and checks. Separate failures, warnings and unperformed
-checks. Advice-only requests need evidence, not invented files.
+(or raster dimensions), method (for zonal statistics, the pixel inclusion rule) and checks.
+Separate failures, warnings and unperformed checks. Advice-only requests need evidence, not
+invented files.
 
 ## References
 
