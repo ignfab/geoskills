@@ -1,6 +1,6 @@
 ---
 name: geodata-intake
-description: Inspects unfamiliar local geospatial files or a mixed delivery to inventory formats, layers, CRSs, fields, extents and missing metadata before choosing a workflow. Use when the user asks what received GIS files contain or whether they are ready to use. For an already specified conversion, reprojection or geometry repair, use gdal-vector-processing, gdal-raster-processing, crs-reprojection-france or vector-data-quality directly.
+description: Inspects unfamiliar local geospatial files or a mixed delivery, including a CSV of coordinates, without changing them, to inventory formats, layers, CRSs, fields, coordinate columns and their order, value ranges, extents and missing metadata before choosing a workflow. Use when the user asks what received GIS files contain, whether they are ready to use or how to prepare them for a geographic analysis, or wants an inventory or a diagnosis before any processing. For an already specified conversion, reprojection or geometry repair, use gdal-vector-processing, gdal-raster-processing, crs-reprojection-france or vector-data-quality directly.
 ---
 
 # Inspect a geospatial delivery

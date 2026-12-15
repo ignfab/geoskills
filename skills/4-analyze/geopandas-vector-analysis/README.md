@@ -10,6 +10,8 @@ mixes analysis steps; for one-shot conversions and downloads the CLI is often en
 
 ## When to use it
 
+- Any vector task the user wants done in Python, a script, a notebook or a GeoDataFrame,
+  even a simple read.
 - Find which points of a CSV fall inside a municipality with a spatial join (`sjoin`).
 - Read a Shapefile without a CRS, assign the confirmed CRS with `set_crs`, then reproject
   with `to_crs` to get longitude/latitude.

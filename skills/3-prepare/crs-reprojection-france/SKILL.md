@@ -1,6 +1,6 @@
 ---
 name: crs-reprojection-france
-description: Chooses French coordinate reference systems and transforms vectors, rasters, points and heights with GDAL and PROJ. Use when the user wants to reproject data or change its coordinate system, choose an EPSG code for Lambert-93, the CC42–CC50 conic zones, the legacy NTF Lambert zones (extended Lambert II) or the overseas territories, convert GPS coordinates to Lambert-93 or GPS heights to NGF altitudes, or diagnose a missing or incorrect projection.
+description: Chooses French coordinate reference systems and transforms vectors, rasters, points and heights with GDAL and PROJ. Use when the user wants to reproject data or change its coordinate system, choose an EPSG code for Lambert-93, the CC42–CC50 conic zones, the legacy NTF Lambert zones (extended Lambert II) or the overseas territories, convert GPS coordinates to Lambert-93 or GPS heights to NGF altitudes, diagnose a missing or incorrect projection (a layer without a .prj file or displayed in the wrong place), or choose the projected CRS in which to measure an area, a length or a distance. Load it before assigning or transforming a CRS, even for one command, because it lists what quick runs miss (latitude-longitude axis order, assigning versus reprojecting, missing transformation grids, measurements in degrees or Web Mercator). For a format conversion that keeps the CRS use gdal-vector-processing or gdal-raster-processing.
 ---
 
 # French coordinate reference systems

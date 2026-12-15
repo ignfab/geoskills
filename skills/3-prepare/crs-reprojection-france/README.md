@@ -28,6 +28,9 @@ and diagnoses a missing or incorrect projection before any CRS is assigned.
   [`vector-data-quality`](../vector-data-quality/README.md).
 - A first inventory of an unfamiliar delivery, before any CRS decision:
   [`geodata-intake`](../geodata-intake/README.md).
+- A format conversion that keeps the CRS:
+  [`gdal-vector-processing`](../gdal-vector-processing/README.md) or
+  [`gdal-raster-processing`](../gdal-raster-processing/README.md).
 - A task that leaves coordinates untouched, such as sorting a CSV by name, needs no CRS
   work: the coordinates are copied unchanged.
 
