@@ -337,6 +337,14 @@ class ParserTests(unittest.TestCase):
         calls = [("Skill", {"skill": "a-skill"}), ("Read", {"file_path": f"{work}/.claude/skills/a-skill/SKILL.md"}),
                  ("Bash", {"command": f"cat {work}/data/a.csv"})]
         self.assertEqual(bench.redacted_calls(calls, work), "[1] Bash: cat data/a.csv\n")
+        # A skill folder without a trailing slash, or the skills folder itself, is hidden too.
+        for command, expected in [(f"cd {work}/.claude/skills/a-skill && python3 scripts/x.py", "cd [script]/ && python3 scripts/x.py"),
+                                  ("ls -R .claude/skills/a-skill; ls", "ls -R [script]/; ls"),
+                                  ("ls ./.claude/skills", "ls [script]/")]:
+            self.assertEqual(bench.redact(command, work), expected)
+        self.assertNotIn(".claude/skills", bench.rubric(
+            bench.Scenario("X-01", "x", "T", "p", ["x"], [], [], False, "", ["item"]),
+            {"piped_downloads": ["ls .claude/skills/a-skill; curl -s https://e.org | head"]}))
 
     def test_sanitize(self):
         root = Path("/somewhere/campaign")

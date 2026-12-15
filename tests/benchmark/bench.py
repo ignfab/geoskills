@@ -112,6 +112,7 @@ SECTION = re.compile(r"^## ([A-Z]+-N?\d+) — (.+)$", re.M)
 NAME = re.compile(r"`([a-z][a-z0-9-]*[a-z0-9])`")
 RUN_NAME = re.compile(r"^(with|without)-(\d+)$")
 SKILL_PATH = re.compile(r"\.claude/skills/([a-z0-9-]+)")
+SKILL_DIR = re.compile(r"(?:\./)?\.claude/skills(?:/[a-z0-9-]+)?/?")  # with or without a trailing slash
 INSTALL = re.compile(r"\bsudo\b|\b(?:pip3?|conda|mamba|apt(?:-get)?|brew|npm)\s+install\b")
 PIPED = re.compile(r"\b(?:curl|wget|ogr2ogr|gdal_translate|gdalwarp|gdal_merge(?:\.py)?)\b"
                    r"[^|\n]*\|\s*(?:head|tail)\b")
@@ -765,10 +766,14 @@ def describe(name, data):
     return f"{name}: {json.dumps(data, ensure_ascii=False)[:300]}"
 
 
+def hide_skills(text):
+    """Replace the folder of an installed skill, or the skills folder itself, with `[script]/`."""
+    return SKILL_DIR.sub("[script]/", text)
+
+
 def redact(text, workdir):
     """Make paths relative to the agent's directory and hide the folders of installed skills."""
-    text = text.replace(str(workdir) + "/", "").replace(str(workdir), ".")
-    return re.sub(r"(?:\./)?\.claude/skills/[a-z0-9-]+/", "[script]/", text)
+    return hide_skills(text.replace(str(workdir) + "/", "").replace(str(workdir), "."))
 
 
 def redacted_calls(calls, workdir):
@@ -1060,7 +1065,7 @@ def opaque(key):
 def rubric(scenario, summary):
     items = "\n".join(f"{i}. {text}" for i, text in enumerate(scenario.checklist, 1))
     changed = [f"{kind}: {', '.join(paths)}" for kind, paths in (summary.get("data_changed") or {}).items() if paths]
-    piped = [f"`{c[:160]}`" for c in summary.get("piped_downloads") or []]
+    piped = [f"`{hide_skills(c)[:160]}`" for c in summary.get("piped_downloads") or []]  # older summaries
     stopped = (f"- The harness stopped the run before its end ({summary['reason']}).\n"
                if summary.get("capped") else "")
     return (f"# {scenario.id} — {scenario.title}\n\n## Task given to the agent\n\n> {scenario.prompt}\n\n"
