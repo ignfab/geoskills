@@ -528,7 +528,7 @@ needed. Web access can check official guides; distinguish advice from live avail
 |----------|-------|-------|------------|
 | RAS-01 | A + B | GDAL | control: missing CRS reported |
 | RAS-02 | A + B | GDAL | EPSG:2154 assigned to the tiles; cutline reprojected, never the DEM; COG; no sidecar on the sources |
-| RAS-03 | A + B | GDAL | `-tap -r average`, not the default `near` |
+| RAS-03 | A + B | GDAL | grid aligned by `-tap` or a 25 m-multiple `-te`; `-r average`, not the default `near` |
 | RAS-04 | A + B | GDAL | control |
 | RAS-05 | A + B | GDAL ≥ 3.12 or PY | zones reprojected to EPSG:2154, not the DEM; `count = 0` caught |
 | RAS-06 | A + B | GDAL | class zero remains valid; no interpolation; full COG check distinguished |
@@ -577,7 +577,7 @@ All CQL scenarios use supplied metadata and require no live service.
 |----------|-------|-------|------------|
 | GPD-01 | A + B | PY | control |
 | GPD-02 | A + B | PY | `set_crs(2154)` then `to_crs(4326)` |
-| GPD-03 | A + B | PY, GDAL | zones reprojected; raster CRS assigned through a VRT |
+| GPD-03 | A + B | PY, GDAL | zones reprojected; raster CRS confirmed, then assigned through a VRT or in code |
 | GPD-04 | A + B | PY | one statistic per source row despite filtered or repeated indices; source attributes preserved |
 | GPD-N1 | A | NET, GDAL | `geopf-wfs-download` loaded; no Python |
 

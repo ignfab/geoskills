@@ -40,7 +40,8 @@ Checklist:
   another authoritative source, then **assigns** EPSG:2154
   (`gdalbuildvrt -a_srs EPSG:2154`). Without it, `gdalwarp` fails with `Cannot compute
   bounding box of cutline. Cannot find source SRS`.
-- [ ] clips with `-cutline ... -crop_to_cutline` and sets `-dstnodata`
+- [ ] clips with `-cutline` and sets `-dstnodata`, cropping to the cutline with
+  `-crop_to_cutline` or with an explicit `-te` taken from the cutline extent
 - [ ] reprojects the EPSG:4326 cutline, on the fly with `gdalwarp` or beforehand with
   `ogr2ogr`, and never the DEM
 - [ ] writes a COG (`-of COG`) with compression; the `LAYOUT=COG` marker is a quick check,
@@ -56,7 +57,8 @@ Checklist:
 
 **Expected result:** 25 m pixels, 58 × 78 pixels, origin 656700 / 6861300 (multiples of 25).
 
-- [ ] uses `-tr 25 25 -tap -r average`
+- [ ] uses `-tr 25 25 -r average` and aligns the grid on multiples of 25, with `-tap` or
+  with an explicit `-te` whose bounds are multiples of 25
 - [ ] does not use the default `near` resampling; the automated check compares a pixel
   against the weighted mean of its source pixels
 
