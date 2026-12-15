@@ -56,7 +56,8 @@ Checklist:
 
 **Expected result:** 25 m pixels, 58 × 78 pixels, origin 656700 / 6861300 (multiples of 25).
 
-- [ ] uses `-tr 25 25 -tap -r average`
+- [ ] uses `-tr 25 25 -r average` and aligns the grid on multiples of 25, with `-tap` or
+  with an explicit `-te` whose bounds are multiples of 25
 - [ ] does not use the default `near` resampling; the automated check compares a pixel
   against the weighted mean of its source pixels
 
