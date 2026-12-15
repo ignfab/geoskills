@@ -671,6 +671,11 @@ def check_isolation(root, src, meta):
             "flags": configs[choice] if choice else [], "probes": probes}
 
 
+def authentication(source):
+    """Say how the CLI authenticated, without printing the value it reported."""
+    return "subscription (no API key)" if source in (None, "none") else "API key"
+
+
 def command_preflight(args):
     root, meta = open_campaign(args)
     env = {"date": now(), "repo_commit": meta["repo_commit"], "repo_dirty": meta["repo_dirty"],
@@ -686,7 +691,7 @@ def command_preflight(args):
         return 0
     for name, (a, b) in isolation["probes"].items():
         print(f"isolation {name}: with {a['problems'] or 'ok'}; without {b['problems'] or 'ok'}; "
-              f"global skills {len(a['global_skills'])}; api key source {a['api_key_source']}")
+              f"global skills {len(a['global_skills'])}; authentication {authentication(a['api_key_source'])}")
     if not isolation["ok"]:
         print("isolation failed: no configuration isolates both arms", file=sys.stderr)
         return 1

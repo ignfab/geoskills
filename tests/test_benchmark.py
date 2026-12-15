@@ -330,6 +330,11 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(bench.stop_reason("Claude AI usage limit reached"), "usage limit")
         self.assertEqual(bench.stop_reason("Tool failed: curl exit 6"), "")
 
+    def test_authentication_is_reported_without_its_value(self):
+        self.assertEqual(bench.authentication("none"), "subscription (no API key)")
+        self.assertEqual(bench.authentication(None), "subscription (no API key)")
+        self.assertEqual(bench.authentication("ANTHROPIC_API_KEY"), "API key")
+
     def test_redaction_hides_the_arm(self):
         work = "/tmp/geo-abc123"
         text = f"python3 {work}/.claude/skills/a-skill/scripts/x.py -o {work}/output/y && ls {work}"
