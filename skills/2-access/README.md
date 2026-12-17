@@ -11,7 +11,7 @@ areas) are in [4. Analyze and derive](../4-analyze/README.md).
 | --- | --- |
 | [geopf-file-download](geopf-file-download/README.md) | Paginated Atom discovery, edition selection, foreground transfers, safe resume and integrity checks. |
 | [geopf-wfs-download](geopf-wfs-download/README.md) | Download vector layers (BD TOPO, ADMIN EXPRESS, cadastre) with `ogr2ogr` and check export counts and source IDs. |
-| [geopf-raster-download](geopf-raster-download/README.md) | Download raster layers (orthophotos, Plan IGN, elevation) from the Géoplateforme WMTS / WMS-R with GDAL. |
+| [geopf-raster-download](geopf-raster-download/README.md) | Download raster layers (orthophotos, Plan IGN, elevation) from the Géoplateforme WMTS / WMS-R with GDAL, and list the layers they advertise. |
 | [geoserver-cql-filter](geoserver-cql-filter/README.md) | Write GeoServer WFS/WMS ECQL filters, including URL encoding and CRS:84 geometries with EWKT. |
 | [apicarto-query](apicarto-query/README.md) | Query API Carto for parcels, urban-planning zones and easements, protected areas and RPG parcels at a point, in an area or by code, with complete pagination. |
 | [geopf-geocoding](geopf-geocoding/README.md) | Geocode addresses, POIs and parcels, and review CSV matches, ambiguity and unmatched rows. |

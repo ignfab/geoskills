@@ -1,6 +1,6 @@
 ---
 name: geopf-wfs-download
-description: Downloads WFS data from the French Géoplateforme (data.geopf.fr) to various formats using ogr2ogr. Use when the user wants to download or export GPF/IGN WFS layers (BD TOPO, ADMIN EXPRESS, cadastre) to GeoJSON, GeoPackage, Shapefile, GeoParquet, GML or another vector format from https://data.geopf.fr/wfs/ows.
+description: Downloads WFS data from the French Géoplateforme (data.geopf.fr) to various formats using ogr2ogr, and checks whether a WFS export is complete. Use when the user wants to download or export GPF/IGN WFS layers (BD TOPO, ADMIN EXPRESS, cadastre) to GeoJSON, GeoPackage, Shapefile, GeoParquet, GML or another vector format from https://data.geopf.fr/wfs/ows, or asks whether a WFS export or download is complete or missing features (feature count against the matched count, duplicate or missing source IDs, failed pages).
 ---
 
 # Géoplateforme WFS download (ogr2ogr)
