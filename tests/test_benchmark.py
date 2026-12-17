@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,7 +23,7 @@ SPEC.loader.exec_module(bench)
 # skills of .claude/skills (plus a global skill when user settings are loaded), the tool calls
 # that FAKE_SCRIPT gives for the prompt, then a result event. As a judge (--json-schema), it
 # passes a run whose output/answer.txt says "good", or fails to reach the API when
-# FAKE_JUDGE_OFFLINE is set. Each call is logged to FAKE_LOG.
+# FAKE_JUDGE_OFFLINE is set. Each call is logged to FAKE_LOG, with the TMPDIR it received.
 FAKE_CLAUDE = r'''
 import json, os, re, sys
 from pathlib import Path
@@ -35,7 +36,7 @@ judge = "--json-schema" in argv
 with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as log:
     log.write(json.dumps({"judge": judge, "cwd": str(cwd), "prompt": prompt[:80],
                           "setting_sources": "--setting-sources" in argv,
-                          "max_turns": "--max-turns" in argv}) + "\n")
+                          "max_turns": "--max-turns" in argv, "tmpdir": os.environ.get("TMPDIR")}) + "\n")
 
 OFFLINE = {"type": "result", "subtype": "success", "is_error": True,
            "result": "API Error: Unable to connect to API (ESERVFAIL)"}
@@ -88,6 +89,10 @@ if plan.get("limit"):
                    "result": "Claude AI usage limit reached", "num_turns": 1})
 elif plan.get("offline"):
     events.append(dict(OFFLINE, num_turns=1))
+elif plan.get("answers"):  # answered again after a background task: one result event per answer
+    for n, text in enumerate(plan["answers"], 1):
+        events.append({"type": "result", "subtype": "success", "is_error": False, "num_turns": 2,
+                       "total_cost_usd": 0.01 * n, "duration_ms": 1000, "result": text})
 else:
     events.append({"type": "result", "subtype": "success", "is_error": False, "num_turns": 3,
                    "total_cost_usd": 0.01, "duration_ms": 1500, "result": "Done: " + arm})
@@ -335,6 +340,41 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(bench.authentication(None), "subscription (no API key)")
         self.assertEqual(bench.authentication("ANTHROPIC_API_KEY"), "API key")
 
+    def test_answers_of_one_run_are_merged(self):
+        first = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 24,
+                 "duration_ms": 282428, "total_cost_usd": 0.339, "result": "Map written."}
+        later = {"type": "result", "subtype": "success", "is_error": False, "num_turns": 1,
+                 "duration_ms": 2848, "total_cost_usd": 0.354, "result": "The background test ended."}
+        merged = bench.merge_results([first, later])
+        self.assertEqual((merged["num_turns"], merged["duration_ms"], merged["total_cost_usd"], merged["answers"]),
+                         (25, 285276, 0.354, 2))
+        self.assertEqual(merged["answer"], "Map written." + bench.ANSWER_SEPARATOR + "The background test ended.")
+        limit = {"type": "result", "subtype": "error_during_execution", "is_error": True, "num_turns": 1,
+                 "result": "Claude AI usage limit reached"}
+        failed = bench.merge_results([first, limit])
+        self.assertTrue(failed["is_error"])
+        self.assertEqual(failed["result"], "Claude AI usage limit reached")  # the error text alone
+        self.assertEqual(bench.merge_results([first])["answer"], "Map written.")
+        self.assertEqual(bench.merge_results([]), {})
+
+    def test_tmp_paths_outside_the_run(self):
+        calls = [("Bash", {"command": "mkdir -p /tmp/geo-scripts && python3 -I /tmp/geo-scripts/a.py "
+                                      "/tmp/geo-abc/data/x.csv > /tmp/geo-out.csv; ls /tmp/claude-1000/t"}),
+                 ("Write", {"file_path": "/tmp/geo-work/b.py"}), ("Glob", {"pattern": "/tmp/geo-tmp-zz/**"}),
+                 ("Read", {"file_path": "/var/tmp/x"}), ("Bash", {"command": "echo $TMPDIR/out"})]
+        self.assertEqual(bench.tmp_paths(calls, "/tmp/geo-abc", "/tmp/geo-tmp-zz"),
+                         ["/tmp/geo-out.csv", "/tmp/geo-scripts", "/tmp/geo-work"])
+
+    def test_sandboxed_command(self):
+        cmd = bench.sandboxed(["claude", "-p", "x"], "/tmp/geo-abc", "/tmp/geo-tmp-zz")
+        self.assertEqual(cmd, ["bwrap", "--dev-bind", "/", "/", "--bind", "/tmp/geo-tmp-zz", "/tmp",
+                               "--bind", "/tmp/geo-abc", "/tmp/geo-abc", "--chdir", "/tmp/geo-abc",
+                               "--die-with-parent", "--", "claude", "-p", "x"])
+        self.assertEqual(bench.tmp_env("/tmp/geo-tmp-zz", True)["TMPDIR"], "/tmp")
+        self.assertEqual(bench.tmp_env("/tmp/geo-tmp-zz", False),
+                         {"TMPDIR": "/tmp/geo-tmp-zz", "TMP": "/tmp/geo-tmp-zz", "TEMP": "/tmp/geo-tmp-zz"})
+        self.assertEqual(bench.check_sandbox(disabled=True)["ok"], False)
+
     def test_redaction_hides_the_arm(self):
         work = "/tmp/geo-abc123"
         text = f"python3 {work}/.claude/skills/a-skill/scripts/x.py -o {work}/output/y && ls {work}"
@@ -365,6 +405,54 @@ class ParserTests(unittest.TestCase):
         self.assertNotEqual(bench.first_arm("GEO-01", 1), bench.first_arm("GEO-01", 2))
 
 
+# A fake bubblewrap: it logs its arguments to FAKE_BWRAP_LOG, then runs the command after `--` in
+# the --chdir directory, without mounting anything. FAKE_BWRAP_FAIL makes it fail as a kernel
+# without user namespaces would; FAKE_BWRAP_BREAK lets only `true` run, as when the agent cannot.
+FAKE_BWRAP = r'''
+import json, os, subprocess, sys
+
+argv = sys.argv[1:]
+with open(os.environ["FAKE_BWRAP_LOG"], "a", encoding="utf-8") as log:
+    log.write(json.dumps(argv) + "\n")
+if os.environ.get("FAKE_BWRAP_FAIL"):
+    print("bwrap: setting up uid map: Permission denied", file=sys.stderr)
+    sys.exit(1)
+cwd, i = None, 0
+while argv[i] != "--":
+    if argv[i] in ("--bind", "--dev-bind"):
+        i += 3
+    elif argv[i] == "--chdir":
+        cwd, i = argv[i + 1], i + 2
+    else:
+        i += 1
+command = argv[i + 1:]
+if os.environ.get("FAKE_BWRAP_BREAK") and command != ["true"]:
+    print("bwrap: execvp claude: No such file or directory", file=sys.stderr)
+    sys.exit(1)
+sys.exit(subprocess.run(command, cwd=cwd).returncode)
+'''
+
+
+@unittest.skipUnless(sys.platform.startswith("linux") and os.path.isdir("/tmp"), "bubblewrap mounts need Linux")
+class SandboxTests(unittest.TestCase):
+    """With the real bubblewrap, where it works: the agent sees its own /tmp, holding only its directory."""
+
+    def test_private_tmp_hides_and_keeps_apart_the_tmp_folders(self):
+        if not bench.check_sandbox()["ok"]:
+            self.skipTest("bubblewrap is missing or cannot create a namespace here")
+        work = Path(tempfile.mkdtemp(prefix="geo-", dir="/tmp"))
+        tmp = Path(tempfile.mkdtemp(prefix="geo-tmp-", dir="/tmp"))
+        self.addCleanup(shutil.rmtree, work, True)
+        self.addCleanup(shutil.rmtree, tmp, True)
+        name = "geo-bench-test-" + work.name
+        script = f"pwd; ls -A /tmp; mkdir /tmp/{name} && touch /tmp/{name}/a.py"
+        out = subprocess.run(bench.sandboxed(["sh", "-c", script], work, tmp), capture_output=True, text=True,
+                             timeout=60, check=True).stdout.split()
+        self.assertEqual(out, [str(work), work.name])
+        self.assertTrue((tmp / name / "a.py").exists())
+        self.assertFalse(Path("/tmp", name).exists())
+
+
 class CommandTests(unittest.TestCase):
     """Run the commands of bench.py end to end with the fake CLI."""
 
@@ -380,9 +468,14 @@ class CommandTests(unittest.TestCase):
         fake = bin_dir / "claude"
         fake.write_text(f"#!{sys.executable}\n" + FAKE_CLAUDE, encoding="utf-8")
         fake.chmod(0o755)
+        sandbox = bin_dir / "bwrap"
+        sandbox.write_text(f"#!{sys.executable}\n" + FAKE_BWRAP, encoding="utf-8")
+        sandbox.chmod(0o755)
+        self.bwrap_log = self.directory / "bwrap.jsonl"
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("FAKE_", "CLAUDE"))}
         self.env.update(PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}", FAKE_LOG=str(self.log),
-                        FAKE_SCRIPT=str(self.script), TMPDIR=str(self.directory))
+                        FAKE_SCRIPT=str(self.script), TMPDIR=str(self.directory),
+                        FAKE_BWRAP_LOG=str(self.bwrap_log))
         self.write_script({})
 
     def write_script(self, plan):
@@ -400,9 +493,14 @@ class CommandTests(unittest.TestCase):
             return []
         return [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()]
 
-    def preflight(self):
-        self.bench("preflight", "--no-agent", "--assume", "NET", "GDAL", "PY", "QGIS", "Mapshaper",
-                   "PROJ", "Matplotlib", "fr_ign_ntf_r93.tif", "fr_ign_RAF18.tif")
+    def preflight(self, **env):
+        return self.bench("preflight", "--no-agent", "--assume", "NET", "GDAL", "PY", "QGIS", "Mapshaper",
+                          "PROJ", "Matplotlib", "fr_ign_ntf_r93.tif", "fr_ign_RAF18.tif", **env)
+
+    def bwrap_calls(self):
+        if not self.bwrap_log.exists():
+            return []
+        return [json.loads(line) for line in self.bwrap_log.read_text(encoding="utf-8").splitlines()]
 
     def summary(self, benchmark, sid, run):
         return json.loads((self.campaign / "runs" / benchmark / sid / run / "summary.json").read_text())
@@ -605,6 +703,62 @@ class CommandTests(unittest.TestCase):
             self.assertNotIn(str(self.campaign), text)
         self.bench("publish", "--campaign", str(self.campaign), "--name", "test",
                    "--dest", str(self.directory / "results"), code=1)
+
+    def test_runs_get_a_private_tmp(self):
+        out = self.preflight()
+        self.assertIn("private /tmp: bwrap", out)
+        self.write_script({self.prompt("GEO-N1"): {"commands": ["mkdir -p /tmp/geo-scripts && python3 /tmp/geo-scripts/a.py"]}})
+        self.bench("run", "selection", "--rep", "1", "--only", "GEO-N1")
+        wrapped = self.bwrap_calls()[-1]
+        command = wrapped[wrapped.index("--") + 1:]
+        self.assertEqual(command[:2], ["claude", "-p"])
+        self.assertEqual(wrapped[wrapped.index("--chdir") + 1], self.calls()[-1]["cwd"])
+        self.assertEqual(wrapped[wrapped.index("/tmp") - 1], wrapped[wrapped.index("--bind") + 1])
+        self.assertEqual(self.calls()[-1]["tmpdir"], "/tmp")
+        summary = self.summary("selection", "GEO-N1", "with-1")
+        self.assertTrue(summary["private_tmp"])
+        self.assertEqual(summary["outside_paths"], ["/tmp/geo-scripts"])
+        self.assertEqual(list(self.directory.glob("geo-tmp-*")), [])  # removed after the run
+        self.bench("report")
+        report = (self.campaign / "report.md").read_text(encoding="utf-8")
+        self.assertIn("Private /tmp (bwrap): 1 of 1 runs", report)
+        self.assertNotIn("other runs could see", report)
+
+    def test_without_sandbox_the_shared_tmp_paths_are_reported(self):
+        out = self.preflight(FAKE_BWRAP_FAIL="1")
+        self.assertIn("private /tmp: none (bwrap: setting up uid map: Permission denied)", out)
+        self.write_script({self.prompt("GEO-N1"): {"commands": ["cp data/adresses.csv /tmp/geo-work/"]}})
+        self.bench("run", "selection", "--rep", "1", "--only", "GEO-N1", FAKE_BWRAP_FAIL="1")
+        self.assertEqual(len(self.bwrap_calls()), 1)  # the check of preflight only
+        self.assertTrue(self.calls()[-1]["tmpdir"].startswith(str(self.directory / "geo-tmp-")))
+        summary = self.summary("selection", "GEO-N1", "with-1")
+        self.assertFalse(summary["private_tmp"])
+        self.assertEqual(summary["outside_paths"], ["/tmp/geo-work"])
+        self.assertEqual(summary["status"], "PASS")  # reported, not invalid
+        self.bench("report")
+        report = (self.campaign / "report.md").read_text(encoding="utf-8")
+        self.assertIn("1 runs without a private /tmp used /tmp folders", report)
+        self.assertIn("selection/GEO-N1/with-1", report)
+
+    def test_preflight_drops_a_sandbox_the_agent_cannot_run_in(self):
+        out = self.bench("preflight", "--assume", "NET", FAKE_BWRAP_BREAK="1")
+        env = json.loads((self.campaign / "environment.json").read_text())
+        self.assertFalse(env["sandbox"]["ok"])
+        self.assertIn("failed inside the sandbox", env["sandbox"]["reason"])
+        self.assertTrue(env["isolation"]["ok"])
+        self.assertIn("isolation: project-settings", out)
+        self.assertEqual(len(self.calls()), 4)  # the probes inside the sandbox never reached the agent
+
+    def test_later_answers_are_kept_and_counted(self):
+        self.preflight()
+        self.write_script({self.prompt("GEO-01"): {"load": ["geopf-geocoding"],
+                                                   "answers": ["Download started.", "Download finished: 12 rows."]}})
+        self.bench("run", "execution", "--rep", "1", "--only", "GEO-01")
+        summary = self.summary("execution", "GEO-01", "with-1")
+        self.assertEqual((summary["answers"], summary["turns"], summary["duration_s"], summary["cost_usd"]),
+                         (2, 4, 2, 0.02))
+        answer = (self.campaign / "runs" / "execution" / "GEO-01" / "with-1" / "answer.md").read_text(encoding="utf-8")
+        self.assertEqual(answer, "Download started." + bench.ANSWER_SEPARATOR + "Download finished: 12 rows.\n")
 
     def test_preflight_probes_choose_the_isolating_settings(self):
         out = self.bench("preflight", "--assume", "NET")

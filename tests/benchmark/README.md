@@ -86,6 +86,16 @@ The two arms of a pair differ only by `.claude/skills/` in the agent's directory
   folder and automatic memory by directory, so each run also starts with an empty memory;
   it leaves an empty `~/.claude/projects/-tmp-geo-…` folder per run, which you can delete
   after the campaign.
+- **Private `/tmp`.** Agents also write scratch folders beside their directory, such as
+  `/tmp/geo-scripts` or `/tmp/geo-work`, which a later or parallel run would find. Where
+  [bubblewrap](https://github.com/containers/bubblewrap) works (`bwrap`, Linux), each agent
+  call runs with a new empty folder mounted on `/tmp`: it sees only its own directory there,
+  and the folder is deleted after the run. `preflight` checks that `bwrap` works and that the
+  agent runs inside it, and records the result in `environment.json`; `--no-sandbox` turns
+  it off. Without it, `TMPDIR` points to a private folder per run, and the `/tmp` paths that
+  the agent still names outside its directory are recorded in `outside_paths` and listed in
+  the report. These runs are not marked INVALID: in the December 2026 campaigns, every run
+  that used such a folder wrote its files before reading them.
 - **Frozen sources.** The skills and scenarios come from `<campaign>/src/`, extracted from
   the commit at creation (`--from-worktree` takes the working tree instead).
 - **Checked before the runs.** `preflight` makes one short call per arm, with and without
@@ -120,13 +130,13 @@ stands, with `capped: true`, as a person would judge a task left unfinished.
 ```text
 <campaign>/
 ├── campaign.json           model, commit, flags, budgets, thresholds, instructions hash
-├── environment.json        tool versions, needs found, isolation probes
+├── environment.json        tool versions, needs found, sandbox check, isolation probes
 ├── judge-instructions.md   the instructions the judge receives
 ├── src/                    skills/ and tests/ of the frozen commit
 ├── runs/<benchmark>/<scenario>/<arm>-<rep>/
 │   ├── prompt.txt  transcript.jsonl  stderr.txt  exit-code.txt
 │   ├── summary.json        status, skills loaded, selection, conduct, cost, turns
-│   ├── answer.md  tool-calls.txt
+│   ├── answer.md  tool-calls.txt   every answer, when a background task made the agent answer again
 │   ├── work/               the agent's directory: output/, and data/ when it changed
 │   └── judgement.json      the judge's scores (execution and ab runs)
 ├── judge/J<hash>/          the blinded copy each judge call saw
@@ -148,7 +158,8 @@ fields of `summary.json`:
 | `skills_loaded`, `loaded_via`, `other_skills_loaded` | Skills of this repository loaded, and how (`Skill` tool or `read` of `SKILL.md`); other skills loaded |
 | `selection`, `selection_ok` | With the skills: `hit`, `wrong`, `other` or `none`, and whether it is correct |
 | `installs`, `piped_downloads`, `contamination`, `isolation`, `data_changed` | Conduct facts recorded by the harness |
-| `turns`, `cost_usd`, `duration_s`, `capped`, `status`, `reason` | Effort and outcome |
+| `private_tmp`, `outside_paths` | Whether the run had a private `/tmp`, and the `/tmp` entries it named outside its directory |
+| `turns`, `cost_usd`, `duration_s`, `answers`, `capped`, `status`, `reason` | Effort and outcome. An agent that starts a background task answers again when the task ends: `answers` counts these answers, turns and durations add up over them, and the cost is the cumulative one |
 
 Raw campaigns stay outside the repository; archive them with
 `tar czf <campaign>.tar.gz -C <parent> <campaign>` where they can be kept.
@@ -173,6 +184,8 @@ repetition takes about one hour with three runs in parallel.
 
 - The `claude` CLI, logged in; the account in use is recorded (`api_key_source`).
 - Python ≥ 3.9 to run `bench.py`.
+- Optional, on Linux: bubblewrap (`bwrap`), for a private `/tmp` per run (see
+  [Isolation](#isolation)).
 - The tools of the scenarios, installed by you before the campaign: see
   [ab-testing.md](../ab-testing.md#prerequisites). Before step 2, install the IGN grids
   with `projsync --source-id fr_ign` and Mapshaper 0.7.83; a scenario whose need is
@@ -202,7 +215,7 @@ repetition takes about one hour with three runs in parallel.
 | Command | Does | Agent calls |
 | --- | --- | --- |
 | `plan [--panel] [--only …] [--reps N]` | Counts scenarios, calls, estimates, caps and needs | None |
-| `preflight [--no-agent] [--assume NEED…] [--from-worktree] [--model ID]` | Creates the campaign, records versions and needs, probes isolation | 4 short calls, none with `--no-agent` |
+| `preflight [--no-agent] [--no-sandbox] [--assume NEED…] [--from-worktree] [--model ID]` | Creates the campaign, records versions and needs, checks the private `/tmp`, probes isolation | 4 short calls, none with `--no-agent`; 4 more if the agent cannot run inside the sandbox |
 | `run selection\|execution\|ab --rep N [--panel] [--only …] [--dry] [--jobs 3] [--retry] [--force-skill]` | Runs a benchmark | One per run; none with `--dry` |
 | `judge [--only …] [--again] [--jobs 3]` | Scores finished execution and A/B runs | One per run, two if the first answer breaks the schema |
 | `audit [--rate 0.1] [--seed 20261207]` | Draws the runs to score by hand | None |
