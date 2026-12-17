@@ -1,6 +1,6 @@
 ---
 name: geopf-raster-download
-description: Downloads raster data (orthophotos, Plan IGN, elevation) from the French Géoplateforme (data.geopf.fr) WMTS and WMS-R services to GeoTIFF or another raster format using GDAL. Use when the user wants to download or export GPF/IGN raster layers, orthophotos, tiles, Plan IGN maps or elevation data (DEM) from https://data.geopf.fr/wmts or https://data.geopf.fr/wms-r/wms.
+description: Downloads raster data (orthophotos, Plan IGN, elevation) from the French Géoplateforme (data.geopf.fr) WMTS and WMS-R services to GeoTIFF or another raster format using GDAL, and lists the raster layers these services advertise. Use when the user wants to download or export GPF/IGN raster layers, orthophotos, tiles, Plan IGN maps or elevation data (DEM) from https://data.geopf.fr/wmts or https://data.geopf.fr/wms-r/wms, or asks which orthophoto, map or elevation layers are available in the Géoplateforme WMTS or WMS (GetCapabilities). To compare services rather than list layers, use geopf-service-selection.
 ---
 
 # Géoplateforme raster download (WMS / WMTS)
