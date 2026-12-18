@@ -8,7 +8,8 @@ the task.
 
 - `_judge/rubric.md`: the task given to the agent, the expected result, the numbered
   checklist and the facts recorded by the harness.
-- `_judge/answer.md`: the agent's final answer.
+- `_judge/answer.md`: the agent's final answer. When a background task made the agent answer
+  again, each later answer follows, after `[Later answer in the same run.]`.
 - `_judge/tool-calls.txt`: the agent's tool calls, numbered, with the commands it ran.
   Paths are relative to the current directory. `[script]/` stands for the folder of a
   helper script that the run could call.

@@ -41,7 +41,7 @@ copy of the run, in a new directory whose path names no arm, and receives
 | File | Content |
 | --- | --- |
 | `_judge/rubric.md` | The prompt, the expected result and the numbered checklist of the scenario, and the facts recorded by the harness: files of `data/` changed, downloads piped through `head` or `tail`, a run stopped at its cap |
-| `_judge/answer.md` | The agent's final answer |
+| `_judge/answer.md` | The agent's final answer, then any later answer of the same run |
 | `_judge/tool-calls.txt` | The agent's tool calls, with paths relative to its directory |
 | `output/`, `data/`, other files | The agent's directory as it left it |
 

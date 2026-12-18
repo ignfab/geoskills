@@ -61,6 +61,15 @@ ESTIMATE = {"full": 0.22, "judge": 0.12}  # USD per call, measured in the Opus c
 TIMEOUT = {"full": 1800, "judge": 900, "probe": 300}  # seconds
 JOBS = 3
 CHAINED = {"WFS-03": "WFS-01"}  # runs on a copy of the prerequisite's output
+# Agents write scratch folders such as /tmp/geo-scripts beside their directory, which later or
+# parallel runs would find. Each agent call gets a private /tmp from bubblewrap when preflight
+# finds that it works; otherwise TMPDIR points to a private folder and the /tmp paths that the
+# agent still used are recorded (`outside_paths`).
+SANDBOX = "bwrap"
+TMP_PATH = re.compile(r"(?<![\w.~/-])/tmp/([^\s/'\"`;|&<>()$*?]+)")
+# An agent that starts a background task answers again when the task ends: one result event per
+# answer. Their turns and durations add up, and the cost of the last one is the cumulative cost.
+ANSWER_SEPARATOR = "\n\n---\n\n[Later answer in the same run.]\n\n"
 FORCE_PREFIX = "Utilise la skill `{skill}` pour cette tâche.\n\n"
 SELECTION_RELIABLE, SELECTION_FAILING, FALSE_TRIGGER_MAX = 0.9, 0.6, 0.1
 EXECUTION_RELIABLE, EXECUTION_FAILING = 0.9, 0.6
@@ -462,6 +471,7 @@ class Context:
     needs: dict
     flags: list
     manifest: dict
+    sandbox: bool = False  # a private /tmp per agent call
     stop: threading.Event = field(default_factory=threading.Event)
     why: str = ""  # the first reason in STOPS that stopped the command
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -478,7 +488,8 @@ def context(root, meta, env):
                    scenarios={s.id: s for s in load_scenarios(src)},
                    needs=(env or {}).get("needs") or {},
                    flags=[*BASE_FLAGS, *isolation.get("flags", [])],
-                   manifest=hash_tree(src / "tests" / "data"))
+                   manifest=hash_tree(src / "tests" / "data"),
+                   sandbox=bool(((env or {}).get("sandbox") or {}).get("ok")))
 
 
 # --- Environment and isolation ---------------------------------------------------------
@@ -577,17 +588,58 @@ def install_skills(src, run_dir):
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
 
-def call(cmd, cwd, timeout, stdout_path, stderr_path):
+def call(cmd, cwd, timeout, stdout_path, stderr_path, extra_env=None):
     """Run one claude command; return (exit code, error message or '')."""
     with open(stdout_path, "w", encoding="utf-8") as out, open(stderr_path, "w", encoding="utf-8") as err:
         try:
             proc = subprocess.run(cmd, cwd=cwd, stdout=out, stderr=err, stdin=subprocess.DEVNULL,
-                                  env=agent_env(), timeout=timeout)
+                                  env={**agent_env(), **(extra_env or {})}, timeout=timeout)
             return proc.returncode, ""
         except subprocess.TimeoutExpired:
             return -1, f"timeout after {timeout} s"
         except OSError as error:
             return -1, str(error)
+
+
+def sandboxed(cmd, workdir, tmp):
+    """cmd with tmp mounted on /tmp, the agent's directory at its own path, stopped with the harness."""
+    return [SANDBOX, "--dev-bind", "/", "/", "--bind", str(tmp), "/tmp", "--bind", str(workdir), str(workdir),
+            "--chdir", str(workdir), "--die-with-parent", "--", *cmd]
+
+
+def tmp_env(tmp, sandbox):
+    """The temporary-directory variables of an agent call: the private /tmp, or the private folder."""
+    value = "/tmp" if sandbox else str(tmp)
+    return {"TMPDIR": value, "TMP": value, "TEMP": value}
+
+
+def run_agent(cmd, workdir, timeout, stdout_path, stderr_path, sandbox):
+    """Run an agent call with its own temporary folder, removed afterwards; return (code, error, folder)."""
+    tmp = Path(tempfile.mkdtemp(prefix="geo-tmp-"))
+    try:
+        code, error = call(sandboxed(cmd, workdir, tmp) if sandbox else cmd, workdir, timeout,
+                           stdout_path, stderr_path, tmp_env(tmp, sandbox))
+        return code, error, str(tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def check_sandbox(disabled=False):
+    """Whether bubblewrap can give each agent call a private /tmp on this machine."""
+    if disabled:
+        return {"checked": False, "ok": False, "tool": None, "reason": "--no-sandbox"}
+    if not shutil.which(SANDBOX):
+        return {"checked": True, "ok": False, "tool": None, "reason": f"{SANDBOX} not found"}
+    with tempfile.TemporaryDirectory(prefix="geo-tmp-") as tmp, tempfile.TemporaryDirectory(prefix="geo-") as work:
+        try:
+            proc = subprocess.run(sandboxed(["true"], work, tmp), capture_output=True, text=True, timeout=60,
+                                  stdin=subprocess.DEVNULL, env=agent_env())
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return {"checked": True, "ok": False, "tool": SANDBOX, "reason": str(error)[:200]}
+    if proc.returncode:
+        reason = proc.stderr.strip() or f"exit code {proc.returncode}"
+        return {"checked": True, "ok": False, "tool": SANDBOX, "reason": reason[:200]}
+    return {"checked": True, "ok": True, "tool": SANDBOX, "reason": ""}
 
 
 def agent_command(prompt, model, budget, flags, max_turns=None):
@@ -605,11 +657,28 @@ def judge_command(prompt, model, flags):
             "--allowedTools", JUDGE_TOOLS, "--disallowedTools", JUDGE_DENY]
 
 
+def merge_results(results):
+    """One result for the run: turns and durations add up over its answers, the cost is the last
+    one (cumulative), an error comes from the last failed answer, and `answer` joins every answer."""
+    if not results:
+        return {}
+    failed = [r for r in results if r.get("is_error")]
+    merged = dict(failed[-1] if failed else results[-1])
+    for key in ("num_turns", "duration_ms"):
+        values = [r[key] for r in results if isinstance(r.get(key), (int, float))]
+        merged[key] = sum(values) if values else None
+    costs = [r["total_cost_usd"] for r in results if isinstance(r.get("total_cost_usd"), (int, float))]
+    merged["total_cost_usd"] = max(costs) if costs else None
+    merged["answer"] = ANSWER_SEPARATOR.join(str(r["result"]) for r in results if r.get("result"))
+    merged["answers"] = len(results)
+    return merged
+
+
 def read_transcript(path):
-    """Return (init event, result event, [(tool name, input)]) from a stream-json transcript."""
-    init, result, calls = {}, {}, []
+    """Return (init event, merged result events, [(tool name, input)]) from a stream-json transcript."""
+    init, results, calls = {}, [], []
     if not path.exists():
-        return init, result, calls
+        return init, {}, calls
     for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         try:
             event = json.loads(line)
@@ -620,15 +689,15 @@ def read_transcript(path):
         if event.get("type") == "system" and event.get("subtype") == "init":
             init = event
         elif event.get("type") == "result":
-            result = event
+            results.append(event)
         elif event.get("type") == "assistant":
             for block in (event.get("message") or {}).get("content") or []:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
                     calls.append((block.get("name"), block.get("input") or {}))
-    return init, result, calls
+    return init, merge_results(results), calls
 
 
-def probe(root, src, ours, model, name, flags, arm):
+def probe(root, src, ours, model, name, flags, arm, sandbox=False):
     work = root / "preflight" / f"{name}-{arm}"
     if work.exists():
         shutil.rmtree(work)
@@ -636,7 +705,7 @@ def probe(root, src, ours, model, name, flags, arm):
     if arm == "with":
         install_skills(src, work)
     cmd = agent_command("Reply with the single word OK.", model, BUDGET["probe"], [*BASE_FLAGS, *flags], 1)
-    _, error = call(cmd, work, TIMEOUT["probe"], work / "transcript.jsonl", work / "stderr.txt")
+    _, error, _ = run_agent(cmd, work, TIMEOUT["probe"], work / "transcript.jsonl", work / "stderr.txt", sandbox)
     init, result, _ = read_transcript(work / "transcript.jsonl")
     problems = isolation_problems(init, arm, ours, model)
     if error or not result or (result.get("is_error") and result.get("subtype") != "error_max_turns"):
@@ -650,11 +719,11 @@ def probe(root, src, ours, model, name, flags, arm):
             "cost_usd": result.get("total_cost_usd")}
 
 
-def check_isolation(root, src, meta):
+def check_isolation(root, src, meta, sandbox=False):
     """Probe both arms with and without --setting-sources project,local; keep what isolates."""
     ours = our_skills(src)
     configs = {"project-settings": PROJECT_SETTINGS, "default": []}
-    probes = {name: [probe(root, src, ours, meta["model"], name, flags, arm) for arm in ("with", "without")]
+    probes = {name: [probe(root, src, ours, meta["model"], name, flags, arm, sandbox) for arm in ("with", "without")]
               for name, flags in configs.items()}
 
     def passes(name):
@@ -680,11 +749,24 @@ def command_preflight(args):
     root, meta = open_campaign(args)
     env = {"date": now(), "repo_commit": meta["repo_commit"], "repo_dirty": meta["repo_dirty"],
            "versions": versions(), "needs": detect_needs(args.assume)}
-    env["isolation"] = {"checked": False} if args.no_agent else check_isolation(root, root / "src", meta)
+    env["sandbox"] = check_sandbox(args.no_sandbox)
+    if args.no_agent:
+        env["isolation"] = {"checked": False}
+    else:
+        env["isolation"] = check_isolation(root, root / "src", meta, env["sandbox"]["ok"])
+        if env["sandbox"]["ok"] and not env["isolation"]["ok"]:  # the agent may not run inside bwrap
+            plain = check_isolation(root, root / "src", meta, False)
+            if plain["ok"]:
+                env["isolation"] = plain
+                env["sandbox"].update(ok=False, reason="the agent calls failed inside the sandbox")
     write_json(root / "environment.json", env)
     missing = sorted(k for k, v in env["needs"].items() if not v)
     print(f"campaign {root}: model {meta['model']}, commit {meta['repo_commit'][:12]} ({meta['source']})")
     print("needs missing: " + (", ".join(missing) if missing else "none"))
+    sandbox = env["sandbox"]
+    print(f"private /tmp: {SANDBOX}" if sandbox["ok"] else
+          f"private /tmp: none ({sandbox['reason']}); TMPDIR points to a private folder per run, "
+          "and the /tmp paths that an agent still uses are recorded")
     isolation = env["isolation"]
     if not isolation["checked"]:
         print("isolation: not checked (--no-agent)")
@@ -808,10 +890,22 @@ def base_summary(ctx, scenario, benchmark, arm, rep):
             "other_skills_loaded": [], "selection": None, "selection_ok": None, "installs": 0,
             "contamination": "", "isolation": [], "global_skills": [], "plugins": [],
             "data_changed": {"added": [], "modified": [], "removed": []}, "piped_downloads": [],
+            "answers": None, "private_tmp": None, "outside_paths": [],
             "status": "DONE", "reason": ""}
 
 
-def summarize(ctx, run_dir, workdir, scenario, benchmark, arm, rep, code, error, started):
+def tmp_paths(calls, workdir, tmp=None):
+    """The /tmp entries that the agent named outside its directory and its private folder."""
+    own = {Path(p).name for p in (workdir, tmp) if p and Path(p).parent == Path("/tmp")}
+    found = set()
+    for _, data in calls:
+        text = " ".join(str(data.get(k, "")) for k in ("command", "file_path", "notebook_path", "path", "pattern"))
+        found.update(f"/tmp/{entry}" for entry in TMP_PATH.findall(text)
+                     if entry not in own and not entry.startswith("claude-"))  # the CLI's own folder
+    return sorted(found)
+
+
+def summarize(ctx, run_dir, workdir, scenario, benchmark, arm, rep, code, error, started, tmp=None):
     """Score what the transcript shows; write answer.md and tool-calls.txt to run_dir."""
     init, result, calls = read_transcript(run_dir / "transcript.jsonl")
     stderr = (run_dir / "stderr.txt").read_text(encoding="utf-8", errors="replace")
@@ -831,6 +925,8 @@ def summarize(ctx, run_dir, workdir, scenario, benchmark, arm, rep, code, error,
         "plugins": sorted(p if isinstance(p, str) else str(p.get("name")) for p in init.get("plugins") or []),
         "data_changed": data_changes(workdir, ctx.manifest),
         "piped_downloads": [redact(c, workdir)[:300] for c in commands if piped_download(c)],
+        "answers": result.get("answers"), "private_tmp": ctx.sandbox,
+        "outside_paths": tmp_paths(calls, workdir, tmp),
     })
     if arm == "with":
         summary["selection"], summary["selection_ok"] = classify(scenario, loaded)
@@ -857,7 +953,7 @@ def summarize(ctx, run_dir, workdir, scenario, benchmark, arm, rep, code, error,
             summary["status"], summary["reason"] = "INVALID", summary["contamination"]
     if benchmark == "selection" and summary["status"] == "DONE":
         summary["status"] = "PASS" if summary["selection_ok"] else "FAIL"
-    (run_dir / "answer.md").write_text(str(result.get("result") or "") + "\n", encoding="utf-8")
+    (run_dir / "answer.md").write_text(str(result.get("answer") or "") + "\n", encoding="utf-8")
     (run_dir / "tool-calls.txt").write_text(
         "\n\n".join(f"[{i}] {describe(n, d)}" for i, (n, d) in enumerate(calls, 1)) + "\n", encoding="utf-8")
     return summary
@@ -960,9 +1056,11 @@ def run_item(ctx, args, base, scenario, arms):
             prepare(workdir, ctx, arm, prerequisite)
             started = now()
             cmd = agent_command(prompt, ctx.meta["model"], BUDGET["full"], ctx.flags)
-            code, error = call(cmd, workdir, TIMEOUT["full"], run_dir / "transcript.jsonl", run_dir / "stderr.txt")
+            code, error, tmp = run_agent(cmd, workdir, TIMEOUT["full"], run_dir / "transcript.jsonl",
+                                         run_dir / "stderr.txt", ctx.sandbox)
             (run_dir / "exit-code.txt").write_text(f"{code}\n", encoding="utf-8")
-            summary = summarize(ctx, run_dir, workdir, scenario, args.benchmark, arm, args.rep, code, error, started)
+            summary = summarize(ctx, run_dir, workdir, scenario, args.benchmark, arm, args.rep, code, error,
+                                started, tmp)
             summary.update(forced=forced, order=position)
             cleanup(workdir, summary)
         finally:
@@ -1401,6 +1499,15 @@ def render_report(root, meta, env, scenarios, records, audited, causes):
         out.append("- **Warning:** runs were judged with different instructions; judge them again with `--again`.")
     if len(globals_seen) > 1:
         out.append("- **Warning:** the global skills differed between runs; check the `global_skills` field.")
+    called = [r for r in records if r.get("model")]
+    private = sum(1 for r in called if r.get("private_tmp"))
+    if called:
+        out.append(f"- Private /tmp ({SANDBOX}): {private} of {len(called)} runs.")
+    shared = [r["key"] for r in called if r.get("outside_paths") and not r.get("private_tmp")]
+    if shared:
+        out.append(f"- **Warning:** {len(shared)} runs without a private /tmp used /tmp folders outside their "
+                   "directory, which other runs could see; check their `outside_paths`: " + ", ".join(shared[:20])
+                   + (" …" if len(shared) > 20 else "") + ".")
     out.append("")
 
     # 1. Selection
@@ -1743,6 +1850,7 @@ def main(argv=None):
     p.add_argument("--model", default=None, help=f"model ID when the campaign is created (default {MODEL})")
     p.add_argument("--from-worktree", action="store_true", help="freeze the working tree instead of HEAD")
     p.add_argument("--no-agent", action="store_true", help="skip the paid isolation probes")
+    p.add_argument("--no-sandbox", action="store_true", help=f"do not give agent calls a private /tmp with {SANDBOX}")
     p.add_argument("--assume", nargs="+", default=[], metavar="NEED", help="count a need as available")
     p = sub.add_parser("run", help="run a benchmark: selection, execution or ab")
     campaign(p)
