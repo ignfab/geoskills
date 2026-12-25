@@ -379,6 +379,10 @@ default for applicable metropolitan-France tasks. See [CRS handling](crs-handlin
 - **Live services change.** Results recorded against Géoplateforme services describe the
   date of the run. Rerun the [live tests](../tests/README.md#live-tests) before relying on
   a service's current behavior.
+- **Data sent to services.** `geopf-geocoding` uploads a CSV file for bulk geocoding, reduced
+  to the row ID and the address columns when it holds others. `geopf-altimetry` and
+  `geopf-routing` send coordinates; `apicarto-query`, `geopf-wfs-download` and
+  `geoserver-cql-filter` send codes, filters or the geometry of your area.
 - **France first.** Service, CRS and data-model skills target French data. The GDAL,
   GeoPandas, QGIS, Mapshaper and map illustration skills apply to data from anywhere.
 - **Licences.** Check the licence of each dataset you download; a report records it only

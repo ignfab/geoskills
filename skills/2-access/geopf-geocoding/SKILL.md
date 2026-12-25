@@ -92,6 +92,13 @@ curl --fail --show-error --max-time 300 -X POST https://data.geopf.fr/geocodage/
   -o adresses_geocodees.csv
 ```
 
+**The whole file is sent to the service**, including columns that `columns` does not name.
+When it holds anything else than a row ID and the address, such as names, phone numbers or
+e-mail addresses, upload a copy reduced to the ID and the query columns
+(`scripts/split_csv.py --keep id --keep adresse ...`), then join the results to the
+original on the machine: see "Upload only the needed columns" in the batch reference. Tell
+the user which columns were sent.
+
 The output CSV generally keeps the input columns and adds `longitude`, `latitude`,
 `result_score`, `result_label`, `result_citycode`, and so on. Existing `longitude` and
 `latitude` columns are overwritten in forward geocoding; rename them first if they must
@@ -141,7 +148,7 @@ checks. Advice-only requests need evidence, not invented files.
 - [references/api-parameters.md](references/api-parameters.md) — common parameters, the
   response fields, the parcel and POI indexes, and loading results into GDAL.
 - [references/batch-csv.md](references/batch-csv.md) — bulk geocoding in detail (form fields,
-  output columns, large files, converting to GeoPackage).
+  columns to upload, output columns, large files, converting to GeoPackage).
 
 ## Additional resources
 

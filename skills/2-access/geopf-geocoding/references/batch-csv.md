@@ -27,6 +27,53 @@ Service limits and parameters checked on 2026-09-30.
 Filters take a **column name**, not a value. `-F postcode=code_postal` means "filter each row
 by the value in its `code_postal` column".
 
+## Upload only the needed columns
+
+The service receives the **whole file**: `columns` chooses what builds the query and
+`result_columns` what comes back, but neither limits what is sent. Names, phone numbers or
+e-mail addresses in other columns therefore leave the machine. The same applies to
+`/reverse/csv`.
+
+When the file holds such columns, upload a copy with a unique row ID and the query and
+filter columns only. If no column identifies each row, first add a row number to a local
+copy. Run from the skill directory:
+
+```bash
+python3 scripts/split_csv.py /path/to/clients.csv /path/to/uploads \
+  --keep id --keep adresse --keep cp
+```
+
+Geocode the chunk or chunks as shown below, then join the results to the original file:
+
+```python
+import csv
+
+KEY = "id"
+UPLOADED = {"id", "adresse", "cp"}
+
+def read(path, delimiter=","):
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter=delimiter)
+        return list(reader.fieldnames or []), list(reader)
+
+fields, source = read("clients.csv")
+result_fields, results = read("adresses_geocodees.csv")
+matches = {row[KEY]: row for row in results}
+if not len(source) == len(results) == len(matches) or {row[KEY] for row in source} != set(matches):
+    raise SystemExit("Repeated IDs, or source and results do not hold the same rows")
+added = [name for name in result_fields if name not in UPLOADED]
+if set(added) & set(fields):
+    raise SystemExit(f"Rename these source columns first: {sorted(set(added) & set(fields))}")
+with open("clients_geocodes.csv", "x", encoding="utf-8", newline="") as handle:
+    writer = csv.DictWriter(handle, fields + added)
+    writer.writeheader()
+    for row in source:
+        writer.writerow({**row, **{name: matches[row[KEY]][name] for name in added}})
+```
+
+The joined file keeps every source row and column. An address alone can still be personal
+data: when the request does not clearly cover sending the file to the service, ask first.
+
 ## Output columns
 
 The input columns are generally kept, followed by result columns. In forward geocoding,

@@ -15,8 +15,22 @@ def encode_record(row):
     return buffer.getvalue().encode("utf-8")
 
 
-def split_csv(source, output_dir, *, max_rows=100_000, max_bytes=49_000_000, delimiter=","):
+def column_positions(header, keep):
+    """Return the position of each column to upload; a missing or ambiguous name is an error."""
+    if not keep:
+        return list(range(len(header)))
+    if len(set(keep)) != len(keep):
+        raise ValueError("A column to keep is listed twice")
+    for name in keep:
+        if header.count(name) != 1:
+            raise ValueError(f"Column to keep {name!r}: found {header.count(name)} times in {header}")
+    return [header.index(name) for name in keep]
+
+
+def split_csv(source, output_dir, *, max_rows=100_000, max_bytes=49_000_000, delimiter=",", keep=None):
     """Return chunk paths; refuse existing output directories to prevent stale uploads.
+
+    With `keep`, the chunks hold only these columns, so that no other one is uploaded.
 
     Limits include the repeated header and BOM. Output uses comma-separated CSV even
     when a different input delimiter is supplied. A failed run may leave partial chunks;
@@ -30,7 +44,8 @@ def split_csv(source, output_dir, *, max_rows=100_000, max_bytes=49_000_000, del
         header = next(reader, None)
         if not header or not any(header):
             raise ValueError("CSV needs a non-empty header")
-        prefix = BOM + encode_record(header)
+        positions = column_positions(header, keep)
+        prefix = BOM + encode_record([header[i] for i in positions])
         if len(prefix) >= max_bytes:
             raise ValueError("CSV header exceeds the byte limit")
         output_dir.mkdir(parents=True, exist_ok=False)
@@ -43,7 +58,7 @@ def split_csv(source, output_dir, *, max_rows=100_000, max_bytes=49_000_000, del
                     continue
                 if len(row) != len(header):
                     raise ValueError(f"Record {record_number}: wrong number of columns")
-                payload = encode_record(row)
+                payload = encode_record([row[i] for i in positions])
                 if len(prefix) + len(payload) > max_bytes:
                     raise ValueError(f"Record {record_number} exceeds the byte limit")
                 if chunk is None or row_count >= max_rows or byte_count + len(payload) > max_bytes:
@@ -70,10 +85,13 @@ def main():
     parser.add_argument("--max-rows", type=int, default=100_000)
     parser.add_argument("--max-bytes", type=int, default=49_000_000)
     parser.add_argument("--delimiter", default=",")
+    parser.add_argument("--keep", action="append", metavar="COLUMN",
+                        help="Upload only this column; repeat it. Default: every column")
     args = parser.parse_args()
     try:
         paths = split_csv(args.source, args.output_dir, max_rows=args.max_rows,
-                          max_bytes=args.max_bytes, delimiter=args.delimiter)
+                          max_bytes=args.max_bytes, delimiter=args.delimiter,
+                          keep=args.keep)
     except (OSError, UnicodeError, ValueError, csv.Error) as exc:
         parser.exit(1, f"Error: {exc}. Do not upload partial chunks from this run.\n")
     for path in paths:
