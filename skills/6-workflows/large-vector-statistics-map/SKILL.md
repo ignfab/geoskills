@@ -1,6 +1,7 @@
 ---
 name: large-vector-statistics-map
 description: Diagnose a large vector dataset, compute reliable statistics and prepare a lightweight map with Mapshaper simplification when vertices are the bottleneck. Use when the user wants a workflow combining too many vector features or vertices, statistical analysis and visualization. For simplification alone use mapshaper-simplify; for one-table summaries alone use geospatial-descriptive-statistics; for rendering existing results alone use map-illustration.
+license: MIT
 ---
 
 # From a large vector to statistics and a lightweight map

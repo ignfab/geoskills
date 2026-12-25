@@ -1,6 +1,7 @@
 ---
 name: vector-data-quality
 description: "Audits and repairs vector geospatial data quality with GeoPandas, Shapely and GDAL: invalid or empty geometries, self-intersections, gaps and overlaps between polygons (coverage topology), slivers, duplicate features, missing identifiers, schema issues, implausible extents and geometry-type changes after repair. Use when the user wants to check the quality of a vector layer, validate, clean or repair it, fix invalid geometries, check that parcels or administrative units neither overlap nor leave gaps, remove duplicates, or diagnose a TopologyException."
+license: MIT
 ---
 
 # Vector data quality

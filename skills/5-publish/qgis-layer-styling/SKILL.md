@@ -1,6 +1,7 @@
 ---
 name: qgis-layer-styling
 description: Create and validate reusable QGIS QML styles for an existing local vector layer, including single symbols, categorized fields and graduated numeric classes. Use for vector symbology, colors, outlines, transparency and classification; not project assembly, labels, layouts or geometry editing.
+license: MIT
 ---
 
 # QGIS layer styling

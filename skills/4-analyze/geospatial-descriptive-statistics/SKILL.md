@@ -1,6 +1,7 @@
 ---
 name: geospatial-descriptive-statistics
 description: Produce reproducible numeric and categorical attribute summaries for one geographic layer, table or list of values, including missingness, quantiles, category counts and frequencies and measurement units, keeping codes as text with their leading zeros, in JSON, CSV and Markdown reports. Use for descriptive statistics, summaries, counts or frequencies of building heights, categories, codes (such as municipality or postal codes) or geometric measures, even for a handful of values. Not for object-to-zone aggregation (use spatial-aggregation), raster zonal statistics (use gdal-raster-processing) or inference.
+license: MIT
 ---
 
 # Geospatial descriptive statistics

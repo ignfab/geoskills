@@ -1,6 +1,7 @@
 ---
 name: geopf-geocoding
 description: Geocodes addresses, points of interest and parcels with the French Géoplateforme API, reverse-geocodes coordinates, and reviews already geocoded CSV results. Use to locate French addresses or parcels, geocode a CSV, or classify geocoding matches by score, ambiguity, municipality and match type while retaining unmatched rows. Quality review of an existing result requires no new API request.
+license: MIT
 ---
 
 # Géoplateforme geocoding

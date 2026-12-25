@@ -9,7 +9,7 @@ spec = importlib.util.spec_from_file_location("validate_skills", MODULE)
 validator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(validator)
 
-FIELDS = "name: example-skill\ndescription: Useful"
+FIELDS = "name: example-skill\ndescription: Useful\nlicense: MIT"
 SECTIONS = "\n## Prerequisites\nUse existing tools.\n## Validate the output\nCheck the result.\n"
 
 
@@ -21,6 +21,8 @@ class ValidationTests(unittest.TestCase):
         self.family = self.root / "skills" / "1-discover"
         self.skill = self.family / "example-skill"
         self.skill.mkdir(parents=True)
+        (self.root / "LICENSE").write_text("Licence text\n")
+        (self.skill / "LICENSE").write_text("Licence text\n")
         (self.skill / "README.md").write_text("# Example\n")
         (self.family / "README.md").write_text("[example-skill](example-skill/README.md)\n")
         (self.root / "README.md").write_text(
@@ -42,15 +44,34 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue(any(message in error for error in errors), errors)
 
     def test_valid_multiline_description(self):
-        self.assertEqual(self.check("name: example-skill\ndescription: >\n  Useful first line\n  and another line."), [])
+        self.assertEqual(self.check("name: example-skill\ndescription: >\n  Useful first line\n  and another line.\nlicense: MIT"), [])
 
     def test_invalid_metadata(self):
         cases = ["description: |", "description: null", "description: false",
                  "description: []", "description: [broken", "description: good\ndescription: other"]
         for case in cases:
             with self.subTest(case=case):
-                self.assertTrue(self.check("name: example-skill\n" + case))
-        self.assertTrue(self.check("name: other-name\ndescription: Useful"))
+                self.assertTrue(self.check("name: example-skill\nlicense: MIT\n" + case))
+        self.assertTrue(self.check("name: other-name\ndescription: Useful\nlicense: MIT"))
+
+    def test_fields_outside_the_specification_are_rejected(self):
+        self.assertReported("'version' is not a field of the Agent Skills specification",
+                            self.check(FIELDS + "\nversion: 1"))
+        self.assertEqual(self.check(FIELDS + "\ncompatibility: Needs GDAL"), [])
+
+    def test_installed_copies_carry_the_licence(self):
+        # Installs copy the skill folder alone, without the root LICENSE.
+        copy = self.skill / "LICENSE"
+        self.assertEqual(self.check(FIELDS), [])
+        for fields in ("name: example-skill\ndescription: Useful", FIELDS.replace("MIT", "Apache-2.0")):
+            with self.subTest(fields=fields):
+                self.assertReported("'license' must be MIT", self.check(fields))
+        copy.write_text("Another text\n")
+        self.assertReported("example-skill/LICENSE: differs from the root LICENSE", self.check(FIELDS))
+        copy.unlink()
+        self.assertReported("missing LICENSE", self.check(FIELDS))
+        (self.root / "LICENSE").unlink()
+        self.assertIn("LICENSE: missing", self.check(FIELDS))
 
     def test_required_workflow_sections(self):
         for heading in ("Prerequisites", "Validate the output"):

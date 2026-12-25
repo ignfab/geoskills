@@ -400,7 +400,7 @@ README.md                  Catalog, installation and French summary
 CLAUDE.md                  Contributor conventions (also exposed as AGENTS.md)
 docs/                      This guide, MCP servers, report conventions, naming guide, landscape study
 skills/<family>/README.md  Family page: question, skills, how to choose, tools, related skills, gaps
-skills/<family>/<skill>/   One skill: SKILL.md, README.md, references/, scripts/
+skills/<family>/<skill>/   One skill: SKILL.md, README.md, LICENSE, references/, scripts/
 tests/                     Automated tests, scenario files, fixtures, A/B protocol, reviews
 tests/prompts/             Experimental prompts and the log of their runs
 tests/benchmark/           Benchmark of selection, execution and added value, and its results

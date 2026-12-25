@@ -1,6 +1,7 @@
 ---
 name: geopf-service-selection
 description: Explains the French Géoplateforme (GPF/IGN, data.geopf.fr) services and selects an API by the required output. Use for a service overview, WMS/WMTS/WFS/TMS comparisons, or choosing between dataset discovery, downloads, extraction, geocoding and geographic calculations. For an explicit download, geocoding, elevation or navigation task, use geopf-file-download, geopf-wfs-download, geopf-geocoding, geopf-altimetry or geopf-routing directly.
+license: MIT
 ---
 
 # Géoplateforme service selection

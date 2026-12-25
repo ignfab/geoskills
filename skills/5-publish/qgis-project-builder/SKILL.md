@@ -1,6 +1,7 @@
 ---
 name: qgis-project-builder
 description: Assemble existing local vector and raster layers into a reopenable QGIS QGZ or QGS project with CRS, extent, groups, order, visibility, relative paths and optional existing QML or public basemap. Use for project creation and portable delivery; not standalone style generation, source editing, print layouts or atlases.
+license: MIT
 ---
 
 # QGIS project builder

@@ -1,6 +1,7 @@
 ---
 name: municipality-building-profile
 description: Produce a one-municipality building portrait from local or discovered IGN data, combining a checked boundary, building counts, union footprint coverage, height and usage summaries, and optional QGIS delivery. Use when the user wants a municipal building diagnosis with data and indicators. For downloads alone use geopf-wfs-download; for one-table statistics use geospatial-descriptive-statistics; for multi-zone indicators use spatial-aggregation; for project assembly alone use qgis-project-builder.
+license: MIT
 ---
 
 # Municipality building profile
