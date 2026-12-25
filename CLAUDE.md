@@ -193,7 +193,7 @@ these rules, and states them where they apply:
   [docs/skill-naming.md](docs/skill-naming.md)
 - [ ] skill linked from its family row in the `Skills` table of the root `README.md`, and
   entry added to its `Résumé (FR)` section; the description itself stays on the family page
-- [ ] `npx skills add <path-to-this-repo>` lists the skill without a warning
+- [ ] `.github/check-install.sh` passes: the Skills CLI installs the skill, identical to its source
 - [ ] `SKILL.md` has `## Prerequisites` and `## Validate the output` sections, and its
   prerequisites follow the agent conduct rules above
 - [ ] if a connected MCP server (Geocontext, PostGIS, QGIS) can do part of the work,
@@ -229,7 +229,10 @@ server outside that section, or when the skill READMEs and `docs/mcp-servers.md`
 list the same skills.
 Install the Python validation dependency with `python3 -m pip install -r tests/requirements.txt`.
 
-Discovery by the Skills CLI and agent skill selection remain separate checks; see
-[tests/README.md](tests/README.md). Exploratory prompts and their runs are traced in
-[tests/prompts/](tests/prompts/README.md). Live IGN service tests are opt-in and do not
-run on ordinary pushes or pull requests.
+A second CI job installs every skill with a pinned Skills CLI and compares the copies with
+their source ([.github/check-install.sh](.github/check-install.sh)). Pin the actions of the
+workflows to a commit, with the version in a comment.
+
+Agent skill selection remains a separate check; see [tests/README.md](tests/README.md).
+Exploratory prompts and their runs are traced in [tests/prompts/](tests/prompts/README.md).
+Live IGN service tests are opt-in and do not run on ordinary pushes or pull requests.

@@ -90,7 +90,7 @@ says which tool each one needs.
 
 | Workflow | When | What it runs |
 | --- | --- | --- |
-| [Validate skills](../.github/workflows/validate-skills.yml) | Every push and pull request | Installs Python 3.11, Node.js 22, GDAL and Mapshaper 0.7.83, checks that all Python test dependencies import, then runs the validator and every offline test with `GEOSKILLS_REQUIRE_GDAL=1` and `GEOSKILLS_REQUIRE_MAPSHAPER=1`, so a missing tool fails instead of skipping |
+| [Validate skills](../.github/workflows/validate-skills.yml) | Every push and pull request | Installs Python 3.11, Node.js 22, GDAL and Mapshaper 0.7.83, checks that all Python test dependencies import, then runs the validator and every offline test with `GEOSKILLS_REQUIRE_GDAL=1` and `GEOSKILLS_REQUIRE_MAPSHAPER=1`, so a missing tool fails instead of skipping. A second job runs [check-install.sh](../.github/check-install.sh) |
 | Validate skills, started by hand | **Actions → Validate skills → Run workflow**, with *Also run bounded requests to public IGN services* ticked | The same, plus the live tests |
 | [QGIS integration](../.github/workflows/qgis.yml) | Every push and pull request | Installs `python3-qgis` on Ubuntu 24.04 and runs the `test_qgis*.py` modules with `GEOSKILLS_REQUIRE_QGIS=1` |
 
@@ -336,7 +336,9 @@ npx skills add "ignfab/geoskills#<branch>" -a claude-code -y     # from a pushed
 ```
 
 The CLI may use shared directories or symbolic links; refresh a copied installation
-after editing a skill. To check discovery without installing anything:
+after editing a skill. [check-install.sh](../.github/check-install.sh) installs every
+skill with a pinned CLI into a temporary folder and compares the copies with their source;
+CI runs it too. To check discovery without installing anything:
 
 ```bash
 npx skills add . --list                 # every skill, in family order
