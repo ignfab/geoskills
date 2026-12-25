@@ -20,11 +20,10 @@ that they can connect it themselves, either to the hosted endpoint
 
 ## Tools by need
 
-Names in the `Tool (0.10)` column are those of the Geocontext 0.10 documentation. The
-`In 0.9` column gives the 0.9 equivalent when it differs. On 2026-11-13 the hosted
-endpoint ran 0.9.10 and the package published on npm was 0.9.8: both showed the 0.9 names.
-Version 0.10 was documented in the repository but not yet published. Always read the tool
-list and the tool descriptions of the connected server.
+Names in the `Tool (0.10)` column are those of Geocontext 0.10. On 2026-12-25 the hosted
+endpoint and the package published on npm were both 0.10.0, with these fourteen tools. The
+`In 0.9` column gives the 0.9 equivalent when it differs, for a user who still runs an
+older package. Always read the tool list and the tool descriptions of the connected server.
 
 | Need | Tool (0.10) | In 0.9 | Limits | Use instead |
 | --- | --- | --- | --- | --- |

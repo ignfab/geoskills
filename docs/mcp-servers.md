@@ -29,10 +29,11 @@ Géoplateforme on demand (geocoding, elevation, administrative units, cadastre, 
 planning, WFS layers) and returns structured answers. It hosts no data, downloads nothing
 and all its tools are read-only. It is a prototype.
 
-Its tool names change between versions. On 2026-11-13 the hosted endpoint ran 0.9.10 and
-the package on npm was 0.9.8, while the repository documentation described 0.10.0:
+Its tool names change between versions. On 2026-12-25 the hosted endpoint and the package
+on npm were both 0.10.0; on 2026-11-13 they still ran 0.9.10 and 0.9.8, which a local
+installation can keep:
 
-| Need | 0.10 documentation | 0.9 (hosted endpoint, npm) |
+| Need | 0.10 | 0.9 |
 | --- | --- | --- |
 | Find, describe and read WFS types | `gpf_search_types`, `gpf_describe_type`, `gpf_get_features`, `gpf_get_feature_by_id` | `gpf_wfs_search_types`, `gpf_wfs_describe_type`, `gpf_wfs_get_features`, `gpf_wfs_get_feature_by_id` |
 | Spatial filter of the feature tools | One object per filter, such as `intersects_feature_filter` with `typename` and `feature_id`; a travel-time filter | `spatial_operator` with flat parameters, such as `intersects_feature_typename` and `intersects_feature_id`; no travel-time filter |
@@ -48,7 +49,7 @@ field on the service before a download depends on it. The `geopf-service-selecti
 [full mapping](../skills/1-discover/geopf-service-selection/references/geocontext.md) of
 tools, limits and the skill to use instead.
 
-Observed on the hosted endpoint on 2026-11-13, as examples of why the limits matter:
+Observed on the hosted endpoint on 2026-11-13, when it ran 0.9.10, as examples of why the limits matter:
 
 - `geocode` can put a namesake in another department, or another object of the right
   municipality, first; adding the department name to the text made the town hall of
