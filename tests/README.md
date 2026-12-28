@@ -249,7 +249,7 @@ GEOSKILLS_LIVE=1 python3 -m unittest discover -s tests -p 'test_live*.py' -v
 | File | What it sends |
 | --- | --- |
 | [test_live.py](test_live.py) | The eight addresses of `data/adresses.csv` to the public geocoder, three reverse-geocoding points and a cadastral parcel; small WFS, WMS and WMTS extracts; WFS, navigation and download-catalogue discovery. |
-| [test_live_enrichment.py](test_live_enrichment.py) | An advertised Atom page, two elevation points, a 1,000-point elevation batch sent by POST, a 20-sample profile, a short pedestrian route, a five-minute isochrone, three communes with one feature per WFS page, a BD TOPO building box (DescribeFeatureType, `INTERSECTS` and `BBOX` hits, a `-spat` export of about 200 buildings), real ECQL attribute and BBOX predicates, EWKT and plain WKT axis-order probes and a malformed filter. |
+| [test_live_enrichment.py](test_live_enrichment.py) | An advertised Atom page, two elevation points, a 1,000-point elevation batch sent by POST, a 20-sample profile, a short pedestrian route, a five-minute isochrone, the isochrone and route of a point on water, three communes with one feature per WFS page, a BD TOPO building box (DescribeFeatureType, `INTERSECTS` and `BBOX` hits, a `-spat` export of about 200 buildings), real ECQL attribute and BBOX predicates, EWKT and plain WKT axis-order probes and a malformed filter. |
 | [test_live_apicarto.py](test_live_apicarto.py) | The API Carto module description, an unpadded parcel code (HTTP 400 expected), every Saint-Mandé parcel in pages of 500, both Natura 2000 networks at a point, an urban-planning zone. |
 
 Network or service failures are failures, never silent passes. The calls have timeouts

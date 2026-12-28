@@ -32,7 +32,8 @@ FeatureCollection. Results describe modeled network travel, not live traffic.
   units, and a nonempty geometry. A route needs a positive, plausible distance and duration
   and endpoints near the requested locations, with snapping measured in meters. A
   reachable area needs a valid polygon with the requested cost, units and direction; its
-  area is assessed in a projected CRS.
+  area is assessed in a projected CRS and compared with what the cost allows, because a
+  point away from the network gets a tiny polygon instead of an error.
 - The export refuses a response whose CRS is not confirmed as EPSG:4326; projected
   coordinates are never relabeled as WGS84. The written file is reopened with GDAL or
   GeoPandas to check finite coordinates, valid geometry and geographic extent.
@@ -102,7 +103,7 @@ curl --fail --show-error --get --max-time 60 \
 | File | Purpose |
 | --- | --- |
 | [SKILL.md](SKILL.md) | Workflow, prerequisites and validation. |
-| [references/reachable-areas.md](references/reachable-areas.md) | Detailed recipes and edge cases: isochrone units and direction, GeoJSON export. |
+| [references/reachable-areas.md](references/reachable-areas.md) | Detailed recipes and edge cases: isochrone units and direction, GeoJSON export, points away from the network. |
 
 ## Tests
 
