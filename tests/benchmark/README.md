@@ -5,9 +5,9 @@ model, `claude-opus-5-5`. It answers three questions, each with its own file:
 
 | Benchmark | Question | Runs per repetition | Scored by | Verdict per skill |
 | --- | --- | --- | --- | --- |
-| [1. Selection](1-selection.md) | Does the agent load the right skill, and never an excluded one? | 41 runs of the negative scenarios; the 87 positives are read from the runs with the skills of benchmark 3 | The harness, from the transcript | Reliable, fragile or failing |
-| [2. Execution](2-execution.md) | When the agent follows the skill, is the result right? | The 87 runs with the skills of benchmark 3 | A blinded judge, checked by a person | Reliable, irregular or failing |
-| [3. Added value](3-added-value.md) | Does the agent do better with the skills than without them? | 87 pairs: the same scenario with and without the skills | The same judge, blind to the arm | Demonstrated, probable, none measurable or negative |
+| [1. Selection](1-selection.md) | Does the agent load the right skill, and never an excluded one? | 41 runs of the negative scenarios; the 95 positives are read from the runs with the skills of benchmark 3 | The harness, from the transcript | Reliable, fragile or failing |
+| [2. Execution](2-execution.md) | When the agent follows the skill, is the result right? | The 95 runs with the skills of benchmark 3 | A blinded judge, checked by a person | Reliable, irregular or failing |
+| [3. Added value](3-added-value.md) | Does the agent do better with the skills than without them? | 95 pairs: the same scenario with and without the skills | The same judge, blind to the arm | Demonstrated, probable, none measurable or negative |
 
 The scenario files stay the only reference: prompts, expected skills, expected results and
 checklists are read from them, and needs, controls and traps from the
@@ -173,9 +173,9 @@ prints the estimates with the caps (calls × cap per call).
 | Per repetition | Calls | Estimate | Cap per call |
 | --- | --- | --- | --- |
 | Selection, negative scenarios | 41 | ~$9 | $3 |
-| A/B, which includes execution and the selection of positives | 174 | ~$38 | $3 |
-| Judge | 174 | ~$21 | $1 |
-| **Total** | 389 | **~$68**, so ~$205 for three repetitions | |
+| A/B, which includes execution and the selection of positives | 190 | ~$42 | $3 |
+| Judge | 190 | ~$23 | $1 |
+| **Total** | 421 | **~$74**, so ~$221 for three repetitions | |
 
 The pilot (panel, one repetition) costs about $23 and `preflight` less than $1. A
 repetition takes about one hour with three runs in parallel.

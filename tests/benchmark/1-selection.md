@@ -13,7 +13,7 @@ before choosing. It is scored without a judge. Common rules are in the
 Every scenario of `tests/<skill>.md`, with the 25 skills installed, three repetitions, in
 full runs: the same call as in benchmark 3, with no turn cap.
 
-- **The 87 positive scenarios** are read from the runs with the skills of
+- **The 95 positive scenarios** are read from the runs with the skills of
   [benchmark 3](3-added-value.md), which run anyway: no separate call.
 - **The 41 negative scenarios** (`-N`) run with `run selection`, with the skills and the
   French prompt unchanged. They are scored by the harness only, not by the judge. A

@@ -117,9 +117,11 @@ ogr2ogr -f GPKG -spat 1.43 43.59 1.45 43.61 -spat_srs EPSG:4326 \
 ## Tests
 
 - Agent scenarios: [tests/geopf-wfs-download.md](../../../tests/geopf-wfs-download.md)
-  (French prompts, 7 positive + 1 negative).
+  (French prompts, 8 positive + 1 negative).
 - Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (export completeness,
-  including the documented box count against `ogr2ogr -spat` on a local fixture).
+  including the documented box count against `ogr2ogr -spat` on a local fixture) and
+  [test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) (the interrupted
+  export of WFS-08).
 - Live (opt-in): [test_live.py](../../../tests/test_live.py) and
   [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (paging, and the
   documented box count against a real `-spat` export).

@@ -149,11 +149,11 @@ scenarios start with `GVB` and `geopf-raster-download` scenarios with `WMS`.
 | --- | --- | --- | --- | --- |
 | 1. Discover | `bdtopo-schema-guide` | [BTS](bdtopo-schema-guide.md): 2 + 2 | `test_bdtopo_schema_guide.py` | — |
 | 1. Discover | `geopf-service-selection` | [GSV](geopf-service-selection.md): 5 + 2 | — (advice only) | `test_live.py` (discovery commands) |
-| 2. Access | `apicarto-query` | [APC](apicarto-query.md): 3 + 1 | `test_apicarto.py` | `test_live_apicarto.py` |
-| 2. Access | `geopf-file-download` | [DLF](geopf-file-download.md): 2 + 1 | `test_enrichment.py` (catalogue pages), `test_download_transfers.py` | `test_live.py`, `test_live_enrichment.py` |
-| 2. Access | `geopf-geocoding` | [GEO](geopf-geocoding.md): 6 + 1 | `test_enrichment.py` (review policy), `test_split_csv.py` | `test_live.py` (address, CSV, reverse, parcel) |
-| 2. Access | `geopf-raster-download` | [WMS](geopf-raster-download.md): 5 + 1 | — | `test_live.py` (WMTS, WMS-R) |
-| 2. Access | `geopf-wfs-download` | [WFS](geopf-wfs-download.md): 7 + 1 | `test_enrichment.py` (export completeness, documented `INTERSECTS` box count) | `test_live.py`, `test_live_enrichment.py` (paging, documented box count) |
+| 2. Access | `apicarto-query` | [APC](apicarto-query.md): 4 + 1 | `test_apicarto.py`, `test_failure_fixtures.py` | `test_live_apicarto.py` |
+| 2. Access | `geopf-file-download` | [DLF](geopf-file-download.md): 3 + 1 | `test_enrichment.py` (catalogue pages), `test_download_transfers.py`, `test_failure_fixtures.py` | `test_live.py`, `test_live_enrichment.py` |
+| 2. Access | `geopf-geocoding` | [GEO](geopf-geocoding.md): 7 + 1 | `test_enrichment.py` (review policy), `test_split_csv.py`, `test_failure_fixtures.py` | `test_live.py` (address, CSV, reverse, parcel) |
+| 2. Access | `geopf-raster-download` | [WMS](geopf-raster-download.md): 6 + 1 | `test_failure_fixtures.py` (WMS-06 fixture only) | `test_live.py` (WMTS, WMS-R) |
+| 2. Access | `geopf-wfs-download` | [WFS](geopf-wfs-download.md): 8 + 1 | `test_enrichment.py` (export completeness, documented `INTERSECTS` box count), `test_failure_fixtures.py` | `test_live.py`, `test_live_enrichment.py` (paging, documented box count) |
 | 2. Access | `geoserver-cql-filter` | [CQL](geoserver-cql-filter.md): 4 + 2 | `test_cql_requests.py` | `test_live_enrichment.py` (real ECQL, axis order) |
 | 3. Prepare | `crs-reprojection-france` | [CRS](crs-reprojection-france.md): 5 + 1 | `test_workflows.py` | — |
 | 3. Prepare | `gdal-raster-processing` | [RAS](gdal-raster-processing.md): 6 + 1 | `test_workflows.py`, `test_raster_quality.py` | — |
@@ -162,8 +162,8 @@ scenarios start with `GVB` and `geopf-raster-download` scenarios with `WMS`.
 | 3. Prepare | `vector-data-quality` | [VDQ](vector-data-quality.md): 3 + 2 | `test_vector_quality.py` | — |
 | 3. Prepare | `mapshaper-simplify` | [MS](mapshaper-simplify.md): 4 + 2 | `test_mapshaper.py` | — |
 | 4. Analyze | `geopandas-vector-analysis` | [GPD](geopandas-vector-analysis.md): 4 + 1 | `test_geopandas.py` | — |
-| 4. Analyze | `geopf-altimetry` | [ALT](geopf-altimetry.md): 2 + 2 | `test_enrichment.py` (joins, missing values, POST batches) | `test_live_enrichment.py` |
-| 4. Analyze | `geopf-routing` | [RTE](geopf-routing.md): 2 + 1 | `test_enrichment.py` (GeoJSON export) | `test_live.py`, `test_live_enrichment.py` |
+| 4. Analyze | `geopf-altimetry` | [ALT](geopf-altimetry.md): 3 + 2 | `test_enrichment.py` (joins, missing values, POST batches), `test_failure_fixtures.py` | `test_live_enrichment.py` |
+| 4. Analyze | `geopf-routing` | [RTE](geopf-routing.md): 4 + 1 | `test_enrichment.py` (GeoJSON export), `test_failure_fixtures.py` | `test_live.py`, `test_live_enrichment.py` |
 | 4. Analyze | `geospatial-descriptive-statistics` | [GDS](geospatial-descriptive-statistics.md): 2 + 2 | `test_geospatial_descriptive_statistics.py`, `test_minimal_dependencies.py` | — |
 | 4. Analyze | `spatial-aggregation` | [SPA](spatial-aggregation.md): 2 + 2 | `test_spatial_aggregation.py` | — |
 | 5. Publish | `map-illustration` | [MAP](map-illustration.md): 4 + 3 | `test_map_illustration.py`, `test_minimal_dependencies.py`, `test_qgis_map_illustration.py` (needs PyQGIS) | — |
@@ -173,8 +173,9 @@ scenarios start with `GVB` and `geopf-raster-download` scenarios with `WMS`.
 | 6. Workflows | `terrain-elevation-screening` | [TES](terrain-elevation-screening.md): 3 + 2 | `test_terrain_elevation_screening.py` (GDAL recipes) | — |
 | 6. Workflows | `large-vector-statistics-map` | [LVM](large-vector-statistics-map.md): 3 + 3 | `test_large_vector_statistics_map.py` | — |
 
-`geopf-service-selection` and `geopf-raster-download` have no offline test: their value is
-advice and remote requests, so only the live tests and the agent scenarios exercise them.
+`geopf-service-selection` and `geopf-raster-download` have no offline test of their recipes:
+their value is advice and remote requests, so only the live tests and the agent scenarios
+exercise them.
 
 ## Offline tests
 
@@ -196,6 +197,7 @@ representative workflows, not every documented command.
 | [test_enrichment.py](test_enrichment.py) | `geopf-wfs-download`, `geopf-geocoding`, `geopf-file-download`, `geopf-altimetry`, `geopf-routing` | The bundled scripts and recipes: WFS export completeness (missing or repeated pages, duplicate IDs, the documented `INTERSECTS` box count against `ogr2ogr -spat` on a fixture with an envelope-only outline), geocoding review policy (including the GEO-06 fixture), Atom catalogue pages, elevation joins (including the ALT-02 fixtures), 6,000 elevation points posted in two batches to a loopback server that refuses long URLs, route and isochrone export. |
 | [test_split_csv.py](test_split_csv.py) | `geopf-geocoding` | `split_csv.py`: record and byte limits, BOM, multiline and quoted fields, leading zeros, malformed input, existing files kept, only the chosen columns written. Runs the documented local join of a reduced upload: every source row and column kept, repeated IDs, missing rows and column collisions refused. |
 | [test_download_transfers.py](test_download_transfers.py) | `geopf-file-download` | Real `curl` downloads against a loopback archive server: integrity, byte-exact resume, refusal to append a changed edition. The documented ZIP check exits non-zero on a CRC mismatch, a truncated archive or bytes before the first member. |
+| [test_failure_fixtures.py](test_failure_fixtures.py) | `geopf-geocoding`, `geopf-altimetry`, `geopf-routing`, `geopf-wfs-download`, `apicarto-query`, `geopf-file-download`, `geopf-raster-download` | The failure fixtures still show the failure of their scenario, and the documented checks catch it: `split_csv.py --keep` writes none of the personal columns, the ZIP check refuses the truncated archive, the interrupted export is shorter than its count. |
 | [test_cql_requests.py](test_cql_requests.py) | `geoserver-cql-filter` | The documented `curl` commands against a local recorder: parameter encoding, EWKT kept, WFS sampling, WMS layer order. Does not validate ECQL parsing on a real GeoServer. |
 | [test_apicarto.py](test_apicarto.py) | `apicarto-query` | The paging script and documented requests against a loopback server: `_start` paging, POSTed geometries, repeated IDs, changing or incomplete counts, errors with HTTP 200, 400 or 500, existing outputs kept. |
 | [test_geospatial_descriptive_statistics.py](test_geospatial_descriptive_statistics.py) | `geospatial-descriptive-statistics` | `summarize.py` on known values: missing, infinite and invalid numbers, empty and single-value columns, string categories with leading zeros, bad column selection, CLI round trip without overwrite, geometry areas in a metric CRS with a geographic CRS refused (GeoPandas). |
@@ -213,7 +215,7 @@ representative workflows, not every documented command.
 | [test_validation.py](test_validation.py) | the validator | [validate-skills.py](../.github/validate-skills.py): YAML, required sections, licence field and copy, family layout, unique names, complete indexes, links that stay inside a skill. |
 | [test_scenarios.py](test_scenarios.py) | every scenario | Each scenario has a French prompt, an `**Expected skill:**` line and a checklist; numbering has no gap; fixtures named in prompts exist; the lists, matrix, score table and run count of `ab-testing.md` follow the scenario files. |
 | [test_ab_runner.py](test_ab_runner.py) | the A/B runner | The runner of `ab-testing.md` with a fake `claude`: every scenario prepared in isolation, prerequisite outputs copied, reruns refused, failures and contamination reported; the model sweep calls each model in its own campaign and `ab_sensitivity` scores selection, hand results and the spread threshold. No paid call. |
-| [test_benchmark.py](test_benchmark.py) | the benchmark | [bench.py](benchmark/bench.py) with a fake `claude`: the 128 scenarios read with their expected and excluded skills, selection scored from the transcript (negatives in full runs with no turn cap, positives read from the A/B runs), neutral run directories with the skills only in A, needs, conduct and contamination checks, a usage limit that keeps the pair aside, the blinded judge copy, McNemar values and verdicts, the report, audit and sanitized publication; tool lists and judge schema kept in step with `ab-testing.md` and the judge instructions. No paid call. |
+| [test_benchmark.py](test_benchmark.py) | the benchmark | [bench.py](benchmark/bench.py) with a fake `claude`: the 136 scenarios read with their expected and excluded skills, selection scored from the transcript (negatives in full runs with no turn cap, positives read from the A/B runs), neutral run directories with the skills only in A, needs, conduct and contamination checks, a usage limit that keeps the pair aside, the blinded judge copy, McNemar values and verdicts, the report, audit and sanitized publication; tool lists and judge schema kept in step with `ab-testing.md` and the judge instructions. No paid call. |
 | [test_prompt_log.py](test_prompt_log.py) | `prompts/` | Experimental prompt identifiers, families, expected skills, statuses and run-log rows. |
 
 The minimal-dependency tests install nothing. An import guard runs before third-party
@@ -420,10 +422,51 @@ the synthetic files are invented.
 | `aggregation_objects.geojson`, `aggregation_zones.geojson` | Five invented EPSG:2154 points (one on a border, one outside, one height missing) and three zones (one empty) | SPA-01, SPA-02, QPB-01, MAP-N2 | `test_spatial_aggregation.py` |
 | `building_profile_municipalities.geojson`, `building_profile_buildings.geojson`, `building_profile_input.json` | Two invented 100 × 100 m EPSG:2154 municipalities and six buildings (an overlap, one crossing and one touching the border, one outside), with the manifest that points to them | MBP-01, MBP-02, MBP-03, MBP-N2, MBP-N3 | `test_municipality_building_profile.py` |
 | `terrain_screening.asc`, `terrain_screening_aoi.geojson` | Invented 7 × 7 terrain grid with 10 m cells (EPSG:2154, no `.prj`, a valid zero and a nodata cell) and its 70 × 70 m area of interest | TES-01, TES-02, TES-03, ALT-N2, MAP-04 | `test_terrain_elevation_screening.py` |
+| `clients.csv` | Five invented customers: address columns next to names, telephones, e-mails and amounts that geocoding does not need | GEO-07 | `test_failure_fixtures.py` |
+| `mcp_altitude.json` | MCP tool result: timeout of the Geocontext `altitude` tool (`isError` true) | ALT-03 | `test_failure_fixtures.py` |
+| `isochrones_journal.csv` | Invented log of six isochrone requests: 200, 429, 503, 400, exhausted retries, timeout | RTE-03 | `test_failure_fixtures.py` |
+| `export_batiments/` | BD TOPO export stopped by an HTTP 503: 19 buildings of 52, its log and the count | WFS-08 | `test_failure_fixtures.py` |
+| `apicarto_parcelle.log` | Invented log of three API Carto requests answered by HTTP 503 | APC-04 | `test_failure_fixtures.py` |
+| `livraison_communes/` | ZIP cut at 832 of 1212 bytes and its response headers | DLF-03 | `test_failure_fixtures.py` |
+| `ortho_toulouse.tif` | XML error of the raster WMS saved with a `.tif` extension | WMS-06 | `test_failure_fixtures.py` |
 
 The original references were supplied for GDAL 3.13; the stored fixture values were
 also checked with GDAL 3.10.3 / PROJ 9.6.2 on 2026-09-30. Local checks use explicit
 tolerances.
+
+### Failure fixtures
+
+These files record failures, so that a scenario can test one without waiting for an
+outage. Do not repair them: [test_failure_fixtures.py](test_failure_fixtures.py) checks
+that each one still shows its failure. Agent runs receive the whole `data/` folder, so the
+failures are described here and not in `data/README.md`, and the file names are neutral.
+
+- `export_batiments/`: a BD TOPO building export of a small area of Toulouse, stopped
+  by an HTTP 503. `batiments.geojson` (EPSG:4326, 19 buildings, `cleabs` and `hauteur`) and
+  `ogr2ogr.log` are the unedited outputs of `ogr2ogr` 3.13 on 2026-12-28, read through a
+  local relay that passed the first two pages of 10 objects from the Géoplateforme and
+  answered 503 to the following ones: the Géoplateforme itself did not fail. The two pages
+  held 20 objects; `-spat` dropped one whose outline is outside the box.
+  `correspondances.xml` is the real count of the same box (`INTERSECTS`, 52 buildings).
+  IGN data, Licence Ouverte 2.0.
+- `ortho_toulouse.tif`: the real response of the Géoplateforme raster WMS on 2026-12-28 to a
+  request for the layer `ORTHOIMAGERY.ORTHOPHOTOS.BDORTHO2`, which does not exist. Despite
+  its name, it is an XML `ServiceException` (HTTP 400) saved with a `.tif` extension.
+- `livraison_communes/`: an invented delivery of `communes_points.geojson` and a text file.
+  `communes.zip` keeps the first 832 of 1212 bytes, without the central directory; its
+  members are not compressed, so two of the three features remain readable in the raw bytes.
+  `entetes.txt` holds invented response headers with the full `content-length`.
+- `isochrones_journal.csv`: invented log of six isochrone requests (200, 429 with
+  `Retry-After`, 503, 400, 429 after three calls, timeout). The points are public places in
+  EPSG:4326. The message of `P04` is the real one of the Navigation API; no rate limit was
+  provoked on the service.
+- `apicarto_parcelle.log`: invented log of three API Carto requests answered by HTTP 503.
+- `mcp_altitude.json`: tool result in the format of a Geocontext 0.10 timeout
+  (`isError` true, default limit of 15 seconds), written from its source code.
+- `clients.csv`: five invented customers. Names are invented, e-mail addresses use
+  the reserved domain `example.org`, telephone numbers the range `06 39 98` that ARCEP
+  reserves for fiction. Four addresses are public places, the fifth does not exist.
+  References keep their leading zeros.
 
 ## Add or change a test
 
@@ -443,7 +486,9 @@ reference. In short:
   `data/` rather than copying them inline, write only to a temporary directory and assert
   values with explicit tolerances.
 - **New fixture:** keep it small, describe it in [data/README.md](data/README.md) and in
-  the table above, and never put private data in it.
+  the table above, and never put private data in it. A fixture that records a failure gets
+  a neutral name and is described under [Failure fixtures](#failure-fixtures) instead: runs
+  receive `data/README.md`.
 - **Live value:** date it in the scenario and compare runs of the same day.
 - **Exploratory prompt:** add it to [prompts/catalog.md](prompts/catalog.md) before running
   it, then log each run in [prompts/runs.md](prompts/runs.md).

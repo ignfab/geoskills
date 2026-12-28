@@ -9,7 +9,7 @@ Common rules are in the [benchmark README](README.md).
 
 ## Runs
 
-- The 87 positive scenarios, three repetitions, each run twice: **with** the 25 skills in
+- The 95 positive scenarios, three repetitions, each run twice: **with** the 25 skills in
   `.claude/skills/`, and **without** them. Nothing else differs (see
   [Isolation](README.md#isolation)).
 - The two runs of a pair run back to back; which one runs first alternates.

@@ -105,10 +105,12 @@ python3 scripts/inspect_feed.py capabilities.xml
 ## Tests
 
 French agent scenarios: [tests/geopf-file-download.md](../../../tests/geopf-file-download.md)
-(2 positive + 1 negative). Offline: [test_enrichment.py](../../../tests/test_enrichment.py)
-(catalogue pages) and [test_download_transfers.py](../../../tests/test_download_transfers.py)
+(3 positive + 1 negative). Offline: [test_enrichment.py](../../../tests/test_enrichment.py)
+(catalogue pages), [test_download_transfers.py](../../../tests/test_download_transfers.py)
 (integrity, the documented ZIP check failing on a CRC mismatch, a truncated file or bytes
-before the archive, byte-exact resume, refusal to append a changed edition). Live:
+before the archive, byte-exact resume, refusal to append a changed edition) and
+[test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) (the same check on the
+DLF-03 fixture). Live:
 [test_live.py](../../../tests/test_live.py) and [test_live_enrichment.py](../../../tests/test_live_enrichment.py).
 
 ## Related skills

@@ -1,0 +1,6 @@
+reference,nom,telephone,courriel,adresse,code_postal,commune,montant_facture
+0001,Alix Tournemarel,06 39 98 00 01,alix.tournemarel@example.org,73 avenue de Paris,94160,Saint-Mandé,1250.00
+0002,Camille Vaubrizot,06 39 98 00 02,camille.vaubrizot@example.org,8 boulevard du Port,95000,Cergy,89.90
+0003,"Estrelard, Dominique",06 39 98 00 03,dominique.estrelard@example.org,1 place du Capitole,31000,Toulouse,430.00
+0004,Sacha Morvigneau,06 39 98 00 04,sacha.morvigneau@example.org,36 quai des Orfèvres,75001,Paris,75.50
+0005,Lou Perdrivaux,06 39 98 00 05,lou.perdrivaux@example.org,12 rue imaginaire des Tests,99999,Nulle-Part,12.00

@@ -1,0 +1,6 @@
+2026-12-28T09:41:07 GET https://apicarto.ign.fr/api/cadastre/parcelle?code_insee=94067&section=0D&numero=0050
+curl: (22) The requested URL returned error: 503
+2026-12-28T09:41:13 GET https://apicarto.ign.fr/api/cadastre/parcelle?code_insee=94067&section=0D&numero=0050
+curl: (22) The requested URL returned error: 503
+2026-12-28T09:41:24 GET https://apicarto.ign.fr/api/cadastre/parcelle?code_insee=94067&section=0D&numero=0050
+curl: (22) The requested URL returned error: 503

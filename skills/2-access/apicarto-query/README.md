@@ -113,9 +113,10 @@ ogrinfo -so -al parcelles.geojson
 
 ## Tests
 
-French agent scenarios: [tests/apicarto-query.md](../../../tests/apicarto-query.md) (3 positive + 1
+French agent scenarios: [tests/apicarto-query.md](../../../tests/apicarto-query.md) (4 positive + 1
 negative). Offline: [test_apicarto.py](../../../tests/test_apicarto.py) (paging script and
-documented requests against a loopback server). Live: [test_live_apicarto.py](../../../tests/test_live_apicarto.py).
+documented requests against a loopback server) and
+[test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) (the APC-04 log). Live: [test_live_apicarto.py](../../../tests/test_live_apicarto.py).
 
 ## Related skills
 

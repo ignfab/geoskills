@@ -1,0 +1,7 @@
+id,longitude,latitude,profil,code_http,retry_after_s,tentatives,message
+P01,2.337306,48.849319,pedestrian,200,,1,
+P02,2.349900,48.853000,pedestrian,429,12,1,API rate limit exceeded
+P03,2.367776,48.852891,pedestrian,503,,1,Service Temporarily Unavailable
+P04,2.419441,48.841526,walking,400,,1,"Parameter 'profile' is invalid: value should be one of car,pedestrian"
+P05,2.424573,48.845726,pedestrian,429,60,3,API rate limit exceeded
+P06,2.294500,48.858300,pedestrian,,,2,curl: (28) Operation timed out after 60001 milliseconds

@@ -90,8 +90,10 @@ gdalwarp -te 1.43 43.59 1.45 43.61 -te_srs EPSG:4326 \
 ## Tests
 
 - Agent scenarios: [tests/geopf-raster-download.md](../../../tests/geopf-raster-download.md) (French
-  prompts, 5 positive + 1 negative).
-- No offline test: the skill's value is advice and remote requests. Live (opt-in):
+  prompts, 6 positive + 1 negative).
+- No offline test of the recipes: the skill's value is advice and remote requests.
+  [test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) only checks the
+  WMS-06 fixture. Live (opt-in):
   [test_live.py](../../../tests/test_live.py) (WMTS, WMS-R).
 
 ## Related skills

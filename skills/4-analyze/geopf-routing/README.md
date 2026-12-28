@@ -107,11 +107,13 @@ curl --fail --show-error --get --max-time 60 \
 
 ## Tests
 
-- [French agent scenarios](../../../tests/geopf-routing.md): 2 positive + 1 negative.
-- Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (GeoJSON export). Live,
-  opt-in with `GEOSKILLS_LIVE=1`: [test_live.py](../../../tests/test_live.py) (navigation
-  discovery) and [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (a short
-  pedestrian route and a five-minute isochrone).
+- [French agent scenarios](../../../tests/geopf-routing.md): 4 positive + 1 negative.
+- Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (GeoJSON export) and
+  [test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) (the RTE-03 log).
+  Live, opt-in with `GEOSKILLS_LIVE=1`: [test_live.py](../../../tests/test_live.py)
+  (navigation discovery) and
+  [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (a short pedestrian
+  route, a five-minute isochrone and a point away from the network).
 
 ## Related skills
 

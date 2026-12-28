@@ -9,7 +9,7 @@ benchmarks. Common rules are in the [benchmark README](README.md).
 
 ## Runs
 
-- The 87 positive scenarios, with the skills, unchanged prompt, three repetitions: the
+- The 95 positive scenarios, with the skills, unchanged prompt, three repetitions: the
   `with` arm of `run ab`. No separate command is needed in a standard campaign.
 - A run that did not load an expected skill is **NOT_LOADED**: it says nothing about the
   body of the skill, and [benchmark 1](1-selection.md) already counts it. It is listed

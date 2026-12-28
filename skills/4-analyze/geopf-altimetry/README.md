@@ -102,10 +102,12 @@ curl --fail --show-error --location --max-time 60 \
 
 ## Tests
 
-- [French agent scenarios](../../../tests/geopf-altimetry.md): 2 positive + 1 negative.
+- [French agent scenarios](../../../tests/geopf-altimetry.md): 3 positive + 2 negative.
 - Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (joins, missing values,
   including the ALT-02 fixtures, and 6,000 points posted in two numbered batches to a
-  loopback server that refuses long URLs). Live, opt-in with `GEOSKILLS_LIVE=1`:
+  loopback server that refuses long URLs) and
+  [test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) (the MCP error of
+  ALT-03). Live, opt-in with `GEOSKILLS_LIVE=1`:
   [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (two points, a
   1,000-point POST batch and a 20-sample profile).
 
