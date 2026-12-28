@@ -12,6 +12,7 @@ skills/<family>/
 └── <skill-name>/
     ├── SKILL.md      # agent-facing instructions (required)
     ├── README.md     # human-facing documentation, standard sections (see Skill README)
+    ├── LICENSE       # exact copy of the root LICENSE (required)
     ├── references/   # long-form documentation, loaded on demand
     │   └── *.md
     └── scripts/      # optional helper scripts, covered by tests in tests/
@@ -72,6 +73,7 @@ Required YAML frontmatter:
 ---
 name: geopf-wfs-download
 description: Downloads WFS data from the French Géoplateforme ... Use when the user wants to ...
+license: MIT
 ---
 ```
 
@@ -80,6 +82,8 @@ description: Downloads WFS data from the French Géoplateforme ... Use when the 
 - `description` states *what the skill does* and *when to use it* (`Use when …`). It is the
   only thing the agent reads before deciding to load the skill, so it carries the trigger
   words.
+- `license` is `MIT`, and the skill folder holds an exact copy of the root `LICENSE`: an
+  installed skill leaves the repository, and the MIT licence must accompany every copy.
 - Do not rely on the model to guess. Skills are read by many agents and models, some much
   smaller than the one used to write them. Name other skills exactly, in the description
   too (`use geopf-wfs-download`, not "use the WFS skill"), and write each boundary that a
@@ -175,6 +179,7 @@ these rules, and states them where they apply:
 
 - [ ] `skills/<family>/<skill-name>/SKILL.md` with `name` + `description` in the frontmatter,
   in the family whose question its main output answers
+- [ ] `license: MIT` in the frontmatter and a copy of the root `LICENSE` in the skill folder
 - [ ] `description` says what the skill does and when to use it, in English only
 - [ ] long-form content moved to `references/` and linked from `SKILL.md`
 - [ ] `skills/<family>/<skill-name>/README.md` with the family line and the sections of
@@ -188,7 +193,7 @@ these rules, and states them where they apply:
   [docs/skill-naming.md](docs/skill-naming.md)
 - [ ] skill linked from its family row in the `Skills` table of the root `README.md`, and
   entry added to its `Résumé (FR)` section; the description itself stays on the family page
-- [ ] `npx skills add <path-to-this-repo>` lists the skill without a warning
+- [ ] `.github/check-install.sh` passes: the Skills CLI installs the skill, identical to its source
 - [ ] `SKILL.md` has `## Prerequisites` and `## Validate the output` sections, and its
   prerequisites follow the agent conduct rules above
 - [ ] if a connected MCP server (Geocontext, PostGIS, QGIS) can do part of the work,
@@ -205,10 +210,10 @@ these rules, and states them where they apply:
   `tests/prompts/catalog.md`, and their runs to `tests/prompts/runs.md`
 
 CI runs [.github/validate-skills.py](.github/validate-skills.py) to check the family layout,
-parse YAML, validate names and descriptions and their uniqueness, require skill and family
-READMEs and the `## Prerequisites` and `## Validate the output` sections, check that the
-root and family READMEs link every skill, and check local links and discoverable
-references. It
+parse YAML, validate names and descriptions and their uniqueness, require the licence of
+each skill, skill and family READMEs and the `## Prerequisites` and `## Validate the output`
+sections, check that the root and family READMEs link every skill, and check local links and
+discoverable references. It
 also runs the unit tests in `tests/`: helper scripts, local GDAL/PROJ, GeoPandas and
 Mapshaper workflows, the documented curl requests, and a dry run of the A/B runner. That dry
 run fails when a skill has no `tests/<skill-name>.md` or when one of its scenarios is missing
@@ -224,7 +229,10 @@ server outside that section, or when the skill READMEs and `docs/mcp-servers.md`
 list the same skills.
 Install the Python validation dependency with `python3 -m pip install -r tests/requirements.txt`.
 
-Discovery by the Skills CLI and agent skill selection remain separate checks; see
-[tests/README.md](tests/README.md). Exploratory prompts and their runs are traced in
-[tests/prompts/](tests/prompts/README.md). Live IGN service tests are opt-in and do not
-run on ordinary pushes or pull requests.
+A second CI job installs every skill with a pinned Skills CLI and compares the copies with
+their source ([.github/check-install.sh](.github/check-install.sh)). Pin the actions of the
+workflows to a commit, with the version in a comment.
+
+Agent skill selection remains a separate check; see [tests/README.md](tests/README.md).
+Exploratory prompts and their runs are traced in [tests/prompts/](tests/prompts/README.md).
+Live IGN service tests are opt-in and do not run on ordinary pushes or pull requests.

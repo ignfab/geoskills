@@ -11,6 +11,11 @@ import yaml
 
 # Skills live in skills/<family>/<skill-name>/. Keep this list in sync with CLAUDE.md.
 FAMILIES = ("1-discover", "2-access", "3-prepare", "4-analyze", "5-publish", "6-workflows")
+# SPDX identifier of the root LICENSE. An installed skill leaves the repository, so each
+# one names the licence and carries its text.
+LICENSE_ID = "MIT"
+# Every frontmatter field of the Agent Skills specification: https://agentskills.io/specification
+SPEC_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 
 
 class UniqueKeyLoader(yaml.SafeLoader):
@@ -97,6 +102,10 @@ def validate(root):
     if not skill_files:
         errors.append("no skills/**/SKILL.md files found")
     errors.extend(layout_errors(root, skill_root))
+    license_file = root / "LICENSE"
+    license_text = license_file.read_bytes() if license_file.is_file() else None
+    if license_text is None:
+        errors.append("LICENSE: missing")
     names = {}
     index_links = {}
     for path in skill_files:
@@ -123,6 +132,15 @@ def validate(root):
             if name in names:
                 errors.append(f"{relative}: duplicate skill name '{name}' (also {names[name]})")
             names.setdefault(name, relative)
+        for field in sorted(set(fields) - SPEC_FIELDS):
+            errors.append(f"{relative}: '{field}' is not a field of the Agent Skills specification")
+        if fields.get("license") != LICENSE_ID:
+            errors.append(f"{relative}: 'license' must be {LICENSE_ID}")
+        copy = path.parent / "LICENSE"
+        if not copy.is_file():
+            errors.append(f"{relative}: missing LICENSE; copy the root LICENSE into the skill")
+        elif license_text is not None and copy.read_bytes() != license_text:
+            errors.append(f"{copy.relative_to(root)}: differs from the root LICENSE")
         readme = path.parent / "README.md"
         if not readme.is_file():
             errors.append(f"{relative}: missing skill README.md")
@@ -178,7 +196,8 @@ def main():
     if errors:
         print("Skill validation failed:\n" + "\n".join(f"  - {error}" for error in errors))
         return 1
-    print(f"OK: {count} skill(s); layout, YAML, required files, indexes and local links validated.")
+    print(f"OK: {count} skill(s); layout, YAML, licence, required files, indexes and local links "
+              "validated.")
     return 0
 
 

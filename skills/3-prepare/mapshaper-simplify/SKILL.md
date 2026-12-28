@@ -1,6 +1,7 @@
 ---
 name: mapshaper-simplify
 description: "Simplifies polygon boundaries with Mapshaper while preserving shared topology. Use when the user wants to reduce vertices or file size for administrative boundaries before mapping or joining statistics, choose a simplification percentage or distance tolerance, keep small polygon features, or export simplified GeoJSON or TopoJSON for a web map."
+license: MIT
 ---
 
 # Simplify polygons with Mapshaper

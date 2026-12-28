@@ -1,6 +1,7 @@
 ---
 name: bdtopo-schema-guide
 description: Explain versioned IGN BD TOPO classes, attribute meanings, types and special values from official specifications, with offline references for buildings and roads. Use to select or understand the data model before access; not to download identified layers, validate an entire production schema or compute territorial indicators.
+license: MIT
 ---
 
 # BD TOPO schema guide

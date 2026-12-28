@@ -57,6 +57,10 @@ Network service: `https://data.geopf.fr/geocodage`. Bulk files must be UTF-8 and
 50 MB and 200,000 rows per request. Stay under 50 requests per second per IP address for
 geocoding and 10 for autocomplete. Reviewing an existing CSV needs no network access.
 
+Bulk geocoding sends the **whole CSV file** to this service. When the file holds other
+columns than a row ID and the address, such as names or phone numbers, the skill has the
+agent upload a reduced copy and join the results on your machine.
+
 ## MCP servers
 
 Optional. With the [Geocontext](https://github.com/ignfab/geocontext) MCP server
@@ -96,9 +100,9 @@ curl --fail --show-error --max-time 300 -X POST https://data.geopf.fr/geocodage/
 | --- | --- |
 | [SKILL.md](SKILL.md) | Endpoints, minimal syntax, search, reverse and bulk CSV examples. |
 | [references/api-parameters.md](references/api-parameters.md) | Common parameters, response fields, parcel and POI searches, using the results. |
-| [references/batch-csv.md](references/batch-csv.md) | Bulk geocoding: form fields, output columns, quality checks, large files. |
+| [references/batch-csv.md](references/batch-csv.md) | Bulk geocoding: form fields, columns to upload and local join, output columns, quality checks, large files. |
 | [references/quality-policy.md](references/quality-policy.md) | Explicit acceptance policy, ambiguity, municipality/type checks and unmatched rows. |
-| [scripts/split_csv.py](scripts/split_csv.py) | Split UTF-8 CSV records by row count and byte size, preserving quoted fields. |
+| [scripts/split_csv.py](scripts/split_csv.py) | Prepare UTF-8 CSV uploads: keep only chosen columns, split by row count and byte size, preserve quoted fields. |
 | [scripts/classify_results.py](scripts/classify_results.py) | Classify existing results as accepted, review or unmatched without another API call. |
 
 ## Tests
@@ -106,7 +110,8 @@ curl --fail --show-error --max-time 300 -X POST https://data.geopf.fr/geocodage/
 - Agent scenarios: [tests/geopf-geocoding.md](../../../tests/geopf-geocoding.md) (French
   prompts, 6 positive + 1 negative).
 - Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (review policy, including
-  the GEO-06 fixture) and [test_split_csv.py](../../../tests/test_split_csv.py).
+  the GEO-06 fixture) and [test_split_csv.py](../../../tests/test_split_csv.py) (upload copies,
+  kept columns and the local join).
 - Live (opt-in): [test_live.py](../../../tests/test_live.py) (address, CSV, reverse, parcel).
 
 ## Related skills

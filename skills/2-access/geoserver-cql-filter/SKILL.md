@@ -1,6 +1,7 @@
 ---
 name: geoserver-cql-filter
 description: Writes and debugs GeoServer cql_filter parameters using ECQL for WFS GetFeature and WMS GetMap requests. Use for attribute, spatial or temporal filters, URL encoding, multiple WMS layers, and WKT/EWKT geometries supplied in CRS:84 longitude/latitude. Not for SQL queries or OGC API CQL2 filters.
+license: MIT
 ---
 
 # GeoServer CQL filters

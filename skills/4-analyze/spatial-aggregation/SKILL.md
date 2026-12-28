@@ -1,6 +1,7 @@
 ---
 name: spatial-aggregation
 description: Aggregate vector objects into polygon zones to produce territorial counts, sums, means and explicit-denominator ratios, with audited unmatched and multiple matches. Use for buildings per municipality or object-to-zone indicators; not single-table descriptive summaries, generic overlays or raster zonal statistics.
+license: MIT
 ---
 
 # Spatial aggregation

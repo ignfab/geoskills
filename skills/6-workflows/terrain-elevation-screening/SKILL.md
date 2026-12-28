@@ -1,6 +1,7 @@
 ---
 name: terrain-elevation-screening
 description: Screen an area of interest by terrain elevation, optionally slope and contiguous area, from DEM discovery and clipping to candidate polygons and a coverage report. Use when the user wants elevations over an area and zones above, below or between altitude thresholds, including preliminary helicopter landing-site terrain screening. This does not establish landing suitability. For point elevations or profiles use geopf-altimetry; for raster clipping or conversion alone use gdal-raster-processing.
+license: MIT
 ---
 
 # Terrain elevation screening

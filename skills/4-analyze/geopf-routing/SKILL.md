@@ -1,6 +1,7 @@
 ---
 name: geopf-routing
 description: Calculates routes and reachable areas by travel time or distance using the French Géoplateforme Navigation API, with discovered resources, profiles, units and direction. Use for pedestrian or car itineraries, isochrones and isodistances on the IGN road network. Use geopandas-vector-analysis or other local geometry tools for straight-line buffers or custom network analysis.
+license: MIT
 ---
 
 # Routes and reachable areas

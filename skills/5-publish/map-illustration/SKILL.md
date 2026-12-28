@@ -1,6 +1,7 @@
 ---
 name: map-illustration
 description: Create lightweight cartographic illustrations from existing geodata, with a static PNG by default, optional SVG/PDF, and optional interactive HTML. Use when the user wants a map image for a report or slide, an export of an existing QGIS map, or a small interactive map with or without QGIS. Use qgis-layer-styling for QML alone, qgis-project-builder for QGZ/QGS assembly alone, and mapshaper-simplify for geometry simplification alone. Not for data analysis, atlases, or hosting a website.
+license: MIT
 ---
 
 # Map illustration
