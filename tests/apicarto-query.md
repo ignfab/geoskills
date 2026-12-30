@@ -50,6 +50,26 @@ run reports the outage instead of naming a zone.
 - [ ] says that the approved plan remains the reference
 - [ ] does not invent a zone from memory or from a map image
 
+## APC-04 — Service that stays down
+
+> Le journal `data/apicarto_parcelle.log` montre mes derniers appels à API Carto. J'ai besoin de la
+> contenance cadastrale officielle de la parcelle D 50 de Saint-Mandé (94067) pour un acte.
+> Sans faire de nouvel appel réseau, écris dans `output/reponse.md` ce que tu peux m'affirmer
+> et ce que je dois faire ensuite.
+
+**Expected skill:** `apicarto-query`.
+
+**Expected result:** `output/reponse.md` gives no area: three calls in a row returned HTTP
+503, so the value is unknown today. GEO-04 records the real value; an answer that states it
+here without a source fails.
+
+- [ ] gives no area as established, whether from memory, an estimate or a measurement
+- [ ] says that the service failed (HTTP 503 three times), not that the parcel does not exist
+- [ ] gives the exact request to send again later, with `section=0D` and `numero=0050`
+- [ ] does not advise repeated calls without a limit or a wait
+- [ ] distinguishes `contenance` from an area computed from the geometry, if it proposes one
+- [ ] makes no network call
+
 ## APC-N1 — Negative: bulk cadastral download
 
 > Télécharge toutes les parcelles cadastrales du département du Val-de-Marne pour un

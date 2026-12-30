@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+content-type: application/zip
+content-length: 1212
+etag: "communes-2026-12-01"
+last-modified: Tue, 01 Dec 2026 00:00:00 GMT
+accept-ranges: bytes

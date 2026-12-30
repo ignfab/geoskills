@@ -1,0 +1,9 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Le service distant n'a pas répondu dans le délai imparti (15000 ms)."
+    }
+  ],
+  "isError": true
+}

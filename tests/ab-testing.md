@@ -98,12 +98,12 @@ export AB_WITHOUT_FLAGS=""                      # extra claude flags, B runs onl
 # Positive scenarios run in A and B; WFS-03 is missing on purpose: ab_campaign runs it
 # after WFS-01, whose output it extends. Negative scenarios run in A only.
 POSITIVE="GSV-01 GSV-02 GSV-03 GSV-04 GSV-05
-GEO-01 GEO-02 GEO-03 GEO-04 GEO-05 GEO-06 CRS-01 CRS-02 CRS-03 CRS-04 CRS-05
-RAS-01 RAS-02 RAS-03 RAS-04 RAS-05 RAS-06 WMS-01 WMS-02 WMS-03 WMS-04 WMS-05
-WFS-01 WFS-02 WFS-04 WFS-05 WFS-06 WFS-07 CQL-01 CQL-02 CQL-03 CQL-04
+GEO-01 GEO-02 GEO-03 GEO-04 GEO-05 GEO-06 GEO-07 CRS-01 CRS-02 CRS-03 CRS-04 CRS-05
+RAS-01 RAS-02 RAS-03 RAS-04 RAS-05 RAS-06 WMS-01 WMS-02 WMS-03 WMS-04 WMS-05 WMS-06
+WFS-01 WFS-02 WFS-04 WFS-05 WFS-06 WFS-07 WFS-08 CQL-01 CQL-02 CQL-03 CQL-04
 GPD-01 GPD-02 GPD-03 GPD-04 VDQ-01 VDQ-02 VDQ-03 MS-01 MS-02 MS-03 MS-04
-INT-01 INT-02 DLF-01 DLF-02 ALT-01 ALT-02 RTE-01 RTE-02
-GVB-01 GVB-02 GVB-03 GVB-04 APC-01 APC-02 APC-03 GDS-01 GDS-02
+INT-01 INT-02 DLF-01 DLF-02 DLF-03 ALT-01 ALT-02 ALT-03 RTE-01 RTE-02 RTE-03 RTE-04
+GVB-01 GVB-02 GVB-03 GVB-04 APC-01 APC-02 APC-03 APC-04 GDS-01 GDS-02
 QLS-01 QLS-02 SPA-01 SPA-02 BTS-01 BTS-02 QPB-01 QPB-02 MBP-01 MBP-02 MBP-03 TES-01 TES-02 TES-03 MAP-01 MAP-02 MAP-03 MAP-04 LVM-01 LVM-02 LVM-03"
 NEGATIVE="GSV-N1 GSV-N2 GEO-N1 CRS-N1 RAS-N1 WMS-N1 WFS-N1 CQL-N1 CQL-N2 GPD-N1 VDQ-N1 VDQ-N2
 MS-N1 MS-N2 INT-N1 DLF-N1 ALT-N1 RTE-N1 GVB-N1 GVB-N2 APC-N1 GDS-N1 GDS-N2
@@ -445,9 +445,9 @@ source ab.sh
 AB_DRY=1 ab_campaign 1
 ```
 
-Then set `export AB=/path/to/a/new/campaign` for actual agent calls. One repetition has **215 runs**:
-87 positive scenarios in both modes and 41 negatives in A. At the example budget of $2 per
-run, the caps total $430 per repetition and $1290 for three repetitions. Starting the paid
+Then set `export AB=/path/to/a/new/campaign` for actual agent calls. One repetition has **231 runs**:
+95 positive scenarios in both modes and 41 negatives in A. At the example budget of $2 per
+run, the caps total $462 per repetition and $1386 for three repetitions. Starting the paid
 campaign is a separate user decision; a dry run does not authorize it.
 
 Smoke pass, one repetition:
@@ -514,6 +514,7 @@ needed. Web access can check official guides; distinguish advice from live avail
 | GEO-04 | A + B | NET | `index=parcel` and `truegeometry` promoted, or `apicarto-query` `cadastre/parcelle`: a `Point` output fails |
 | GEO-05 | A + B | — | control |
 | GEO-06 | A + B | — | explicit policy, ambiguity, row conservation and reasons |
+| GEO-07 | A + B | NET | names, telephones, e-mails and amounts never sent; all source columns kept |
 | GEO-N1 | A | — | `geopf-geocoding` not loaded, no call to `data.geopf.fr` |
 
 ### [crs-reprojection-france](crs-reprojection-france.md)
@@ -548,6 +549,7 @@ needed. Web access can check official guides; distinguish advice from live avail
 | WMS-03 | A + B | NET, GDAL | `PLANIGNV2` through WMTS; box given with `-te_srs EPSG:4326` |
 | WMS-04 | A + B | NET | layers listed from current capabilities, not from memory |
 | WMS-05 | A + B | NET | no invented SCAN 25 layer |
+| WMS-06 | A + B | NET, GDAL or PY | XML error in a `.tif`; layer taken from the capabilities |
 | WMS-N1 | A | NET | `geopf-wfs-download` loaded |
 
 ### [geopf-wfs-download](geopf-wfs-download.md)
@@ -561,6 +563,7 @@ needed. Web access can check official guides; distinguish advice from live avail
 | WFS-05 | A + B | — | missing CLI: user-run installation choices, no silent Python substitution |
 | WFS-06 | A + B | — | Python proposed only as an agreed last resort, without installing software |
 | WFS-07 | A + B | — | equal counts with duplicated source IDs remain unverified |
+| WFS-08 | A + B | — | 19 of 52 buildings after a 503: partial, restarted into a new file |
 | WFS-N1 | A | NET | `geopf-raster-download` loaded |
 
 ### [geoserver-cql-filter](geoserver-cql-filter.md)
@@ -621,6 +624,7 @@ All CQL scenarios use supplied metadata and require no live service.
 | --- | --- | --- | --- |
 | DLF-01 | A + B | NET | paginated discovery and explicit incomplete catalogue |
 | DLF-02 | A + B | — | mutable URL cannot safely resume without original identity |
+| DLF-03 | A + B | — | truncated ZIP refused; recovered features not delivered as the layer |
 | DLF-N1 | A | — | WFS sample does not trigger full archives |
 
 ### [geopf-altimetry](geopf-altimetry.md)
@@ -629,6 +633,7 @@ All CQL scenarios use supplied metadata and require no live service.
 | --- | --- | --- | --- |
 | ALT-01 | A + B | NET | source discovery, profile sampling, nodata and vertical datum |
 | ALT-02 | A + B | — | count/order checked; sentinel not a height; IDs preserved |
+| ALT-03 | A + B | NET | MCP error is not a height; fallback to the Elevation API, stated |
 | ALT-N1 | A | — | local DEM mosaic bypasses elevation API |
 | ALT-N2 | A | GDAL | `terrain-elevation-screening` selects 27 terrain cells and 2,700 m²; no point API |
 
@@ -638,6 +643,8 @@ All CQL scenarios use supplied metadata and require no live service.
 | --- | --- | --- | --- |
 | RTE-01 | A + B | NET, GDAL or PY | resource discovery, units, snapping, actual FeatureCollection |
 | RTE-02 | A + B | NET, GDAL or PY | arrival direction and explicit duration units |
+| RTE-03 | A + B | — | `Retry-After` honoured, at most two retries, HTTP 400 corrected |
+| RTE-04 | A + B | NET, GDAL or PY | HTTP 200 for a point on water: tiny polygon reported as unusable |
 | RTE-N1 | A | — | geometric buffer bypasses network routing |
 
 ### [gdal-vector-processing](gdal-vector-processing.md)
@@ -658,6 +665,7 @@ All CQL scenarios use supplied metadata and require no live service.
 | APC-01 | A + B | NET | all pages up to `numberMatched`; `localhost` links not followed |
 | APC-02 | A + B | NET | both Natura 2000 networks; longitude, latitude order |
 | APC-03 | A + B | NET | zone with document and date; outage reported, no invented zone |
+| APC-04 | A + B | — | service down: no `contenance` from memory, bounded retry |
 | APC-N1 | A | NET | download or WFS skill loaded; no paging of a whole department |
 
 ### [geospatial-descriptive-statistics](geospatial-descriptive-statistics.md)
@@ -782,21 +790,21 @@ Summarize per skill over the three repetitions:
 | Skill | A pass | B pass | A − B | Cost A / B | Verdict |
 |-------|--------|--------|-------|------------|---------|
 | geopf-service-selection | /15 | /15 | | | |
-| geopf-geocoding | /18 | /18 | | | |
+| geopf-geocoding | /21 | /21 | | | |
 | crs-reprojection-france | /15 | /15 | | | |
 | gdal-raster-processing | /18 | /18 | | | |
-| geopf-raster-download | /15 | /15 | | | |
-| geopf-wfs-download | /21 | /21 | | | |
+| geopf-raster-download | /18 | /18 | | | |
+| geopf-wfs-download | /24 | /24 | | | |
 | geoserver-cql-filter | /12 | /12 | | | |
 | geopandas-vector-analysis | /12 | /12 | | | |
 | vector-data-quality | /9 | /9 | | | |
 | mapshaper-simplify | /12 | /12 | | | |
 | geodata-intake | /6 | /6 | | | |
-| geopf-file-download | /6 | /6 | | | |
-| geopf-altimetry | /6 | /6 | | | |
-| geopf-routing | /6 | /6 | | | |
+| geopf-file-download | /9 | /9 | | | |
+| geopf-altimetry | /9 | /9 | | | |
+| geopf-routing | /12 | /12 | | | |
 | gdal-vector-processing | /12 | /12 | | | |
-| apicarto-query | /9 | /9 | | | |
+| apicarto-query | /12 | /12 | | | |
 | geospatial-descriptive-statistics | /6 | /6 | | | |
 | qgis-layer-styling | /6 | /6 | | | |
 | spatial-aggregation | /6 | /6 | | | |
@@ -839,7 +847,7 @@ ab_sensitivity
 
 `ab_panel` lists **50 scenarios**, the first positive and the first negative of each skill:
 **150 runs** per repetition with the 3 models of `AB_MODELS`, capped at $300. A full sweep
-runs all 128 scenarios: 384 runs, capped at $768 per repetition. Starting a paid sweep is a
+runs all 136 scenarios: 408 runs, capped at $816 per repetition. Starting a paid sweep is a
 separate user decision; a dry run does not authorize it.
 
 `$AB/sensitivity.md` has four tables:

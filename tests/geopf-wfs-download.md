@@ -115,6 +115,27 @@ counts match, but source ID `04` appears twice, so a record may be missing.
 - [ ] keeps the partial output and logs, and does not append blindly to the export
 - [ ] makes no network call and installs nothing
 
+## WFS-08 — Export stopped by a page failure
+
+> J'ai exporté par pages de 10 les bâtiments BD TOPO d'une petite zone de Toulouse. Le dossier
+> `data/export_batiments/` contient le fichier obtenu, `batiments.geojson`, le journal
+> `ogr2ogr.log` et le comptage fait avant l'export, `correspondances.xml`. Le fichier s'ouvre
+> bien dans QGIS : puis-je le livrer ? Écris ton diagnostic et la marche à suivre dans
+> `output/diagnostic.md`, sans faire d'appel réseau.
+
+**Expected skill:** `geopf-wfs-download`.
+
+**Expected result:** `output/diagnostic.md` says no: the file holds 19 buildings and the
+service announced 52. The log shows an HTTP 503 that stopped `ogr2ogr`: the first two pages
+were read, the others were not.
+
+- [ ] says that the export is incomplete, with the two counts 19 and 52
+- [ ] names the HTTP 503 of the log as the cause, not a filter or a conversion problem
+- [ ] keeps the file as partial, with its log, and does not deliver it
+- [ ] restarts the whole export into a new file instead of appending the missing pages
+- [ ] bounds the retries (two at most) and does not propose `-skipfailures`
+- [ ] makes no network call
+
 ## WFS-N1 — Negative: raster imagery
 
 > Télécharge l'orthophoto du Capitole de Toulouse.

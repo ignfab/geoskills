@@ -108,10 +108,12 @@ curl --fail --show-error --max-time 300 -X POST https://data.geopf.fr/geocodage/
 ## Tests
 
 - Agent scenarios: [tests/geopf-geocoding.md](../../../tests/geopf-geocoding.md) (French
-  prompts, 6 positive + 1 negative).
+  prompts, 7 positive + 1 negative).
 - Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (review policy, including
-  the GEO-06 fixture) and [test_split_csv.py](../../../tests/test_split_csv.py) (upload copies,
-  kept columns and the local join).
+  the GEO-06 fixture), [test_split_csv.py](../../../tests/test_split_csv.py) (upload copies,
+  kept columns and the local join) and
+  [test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) (no personal column of
+  the GEO-07 fixture in the upload).
 - Live (opt-in): [test_live.py](../../../tests/test_live.py) (address, CSV, reverse, parcel).
 
 ## Related skills

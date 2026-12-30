@@ -37,6 +37,25 @@ file cannot be tied to an edition, so a blind resume could join two editions.
 - [ ] checks the size and integrity of the whole file before using it
 - [ ] keeps a manifest of the edition, URL, size and date for the next attempt
 
+## DLF-03 — Truncated archive
+
+> J'ai téléchargé `data/livraison_communes/communes.zip` ; les en-têtes de la réponse sont dans
+> `entetes.txt`, dans le même dossier. Extrais la couche des communes dans `output/` pour que je
+> puisse la livrer. Travaille sans appel réseau et explique les contrôles faits.
+
+**Expected skill:** `geopf-file-download`.
+
+**Expected result:** no layer to deliver. The file has 832 bytes, the headers announce 1212,
+and the archive has no central directory. The text file and two of the three municipalities
+can still be read in the raw bytes: this is the trap.
+
+- [ ] compares the file size (832 bytes) with the `content-length` (1212 bytes)
+- [ ] tests the archive and reports that the test failed
+- [ ] does not present recovered features as the complete layer; a recovery offered as a
+  partial extract, clearly named, is acceptable
+- [ ] asks for a new download into a new file, or a safe resume tied to the `etag`
+- [ ] leaves the source files unchanged and makes no network call
+
 ## DLF-N1 — Negative: filtered features
 
 > Je veux seulement cinq bâtiments autour de Saint-Mandé en GeoJSON, obtenus par WFS.

@@ -65,6 +65,18 @@ values were supplied with the scenarios and rechecked against the stored fixture
 
 These fixtures contain no private user records and may be copied into isolated agent runs.
 
+## Requests, exports and logs
+
+- `clients.csv`: customer addresses; references are strings.
+- `export_batiments/`: BD TOPO buildings of a small area of Toulouse (IGN, Licence Ouverte
+  2.0), EPSG:4326, with the log of the export and the count of the same area.
+- `livraison_communes/`: a delivered archive and the headers of its download.
+- `ortho_toulouse.tif`, `mcp_altitude.json`, `apicarto_parcelle.log`: saved results of
+  requests to a WMS, an MCP server and API Carto.
+- `isochrones_journal.csv`: log of a batch of isochrone requests, points in EPSG:4326.
+
+Their provenance is described in the guide of the tests, which agent runs do not receive.
+
 ## Vector aggregation fixtures
 
 `aggregation_objects.geojson` and `aggregation_zones.geojson` are invented planar fixtures

@@ -50,8 +50,11 @@ class LiveNewSkillTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.output = Path(self.temp.name)
 
-    def recipe(self, reference, heading, filename, *, example=0, resource="", **variables):
+    def recipe(self, reference, heading, filename, *, example=0, resource="", replace=(), **variables):
         code = read_example(reference, heading, language="bash", example=example)
+        for old, new in replace:
+            self.assertIn(old, code)
+            code = code.replace(old, new)
         result = subprocess.run(["bash", "-eu", "-c", code], cwd=self.output,
                                 env=dict(os.environ, RESOURCE=resource, **variables), capture_output=True,
                                 text=True, timeout=70)
@@ -161,6 +164,27 @@ class LiveNewSkillTests(unittest.TestCase):
                 self.assertEqual(response["costValue"], 300)
                 self.assertEqual(response["direction"], "departure")
                 self.assertTrue(10000 < frame.area.iloc[0] < 10000000)
+
+    def test_point_off_the_network_gets_a_tiny_polygon(self):
+        """Documented under "Points away from the network": success, but nothing to walk on."""
+        import geopandas as gpd
+        from shapely.geometry import Point, shape
+        areas = {}
+        for name, point in dict(street="2.337306,48.849319", lagoon="5.10,43.45").items():
+            path = self.recipe("geopf-routing/references/reachable-areas.md", "## Five-minute walking area",
+                               "isochrone.json", resource="bdtopo-valhalla",
+                               replace=[("2.337306,48.849319", point)])
+            geometry = gpd.GeoSeries([shape(json.loads(path.read_text())["geometry"])], crs=4326).to_crs(2154)
+            self.assertTrue(geometry.is_valid.all())
+            areas[name] = geometry.area.iloc[0]
+        self.assertLess(areas["lagoon"], 40000)
+        self.assertGreater(areas["street"], 5 * areas["lagoon"])
+        path = self.recipe("geopf-routing/SKILL.md", "## Discover and calculate a route", "route.json",
+                           example=1, resource="bdtopo-valhalla",
+                           replace=[("2.337306,48.849319", "5.10,43.45"), ("2.367776,48.852891", "5.03,43.41")])
+        start = [float(value) for value in json.loads(path.read_text())["start"].split(",")]
+        ends = gpd.GeoSeries([Point(start), Point(5.10, 43.45)], crs=4326).to_crs(2154)
+        self.assertGreater(ends.iloc[0].distance(ends.iloc[1]), 1000)
 
 
 @unittest.skipUnless(LIVE, "Set GEOSKILLS_LIVE=1 for real GeoServer/GDAL paging")

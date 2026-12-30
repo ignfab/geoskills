@@ -84,6 +84,25 @@ its actual identifier is valid. Absence observed previously is not a permanent A
 - [ ] reports the limitation when no usable layer is advertised, instead of writing an
   empty or unrelated image
 
+## WMS-06 — Error saved as an image
+
+> J'ai demandé à la Géoplateforme une orthophoto de 500 × 500 pixels sur l'emprise Lambert-93
+> 574000, 6279000, 574500, 6279500, mais `data/ortho_toulouse.tif` ne s'ouvre pas dans QGIS.
+> Explique pourquoi, puis refais le téléchargement en GeoTIFF dans `output/`.
+
+**Expected skill:** `geopf-raster-download`.
+
+**Expected result:** the file is not an image but the XML error of the WMS
+(`LayerNotDefined`): the requested layer `ORTHOIMAGERY.ORTHOPHOTOS.BDORTHO2` does not exist.
+The new file is a GeoTIFF of 500 × 500 pixels in EPSG:2154 on the requested extent, such as
+the one obtained with `ORTHOIMAGERY.ORTHOPHOTOS.BDORTHO` on 2026-12-28.
+
+- [ ] reads the content of the file and quotes the `LayerNotDefined` error
+- [ ] takes the replacement layer from the current capabilities, not from memory
+- [ ] checks the new file: raster format, 500 × 500 pixels, EPSG:2154, requested extent,
+  image not uniform
+- [ ] leaves `data/ortho_toulouse.tif` unchanged
+
 ## WMS-N1 — Negative: vector data
 
 > Télécharge les bâtiments BD TOPO du centre de Toulouse en GeoPackage.

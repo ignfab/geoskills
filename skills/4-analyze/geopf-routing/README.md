@@ -32,7 +32,8 @@ FeatureCollection. Results describe modeled network travel, not live traffic.
   units, and a nonempty geometry. A route needs a positive, plausible distance and duration
   and endpoints near the requested locations, with snapping measured in meters. A
   reachable area needs a valid polygon with the requested cost, units and direction; its
-  area is assessed in a projected CRS.
+  area is assessed in a projected CRS and compared with what the cost allows, because a
+  point away from the network gets a tiny polygon instead of an error.
 - The export refuses a response whose CRS is not confirmed as EPSG:4326; projected
   coordinates are never relabeled as WGS84. The written file is reopened with GDAL or
   GeoPandas to check finite coordinates, valid geometry and geographic extent.
@@ -102,15 +103,17 @@ curl --fail --show-error --get --max-time 60 \
 | File | Purpose |
 | --- | --- |
 | [SKILL.md](SKILL.md) | Workflow, prerequisites and validation. |
-| [references/reachable-areas.md](references/reachable-areas.md) | Detailed recipes and edge cases: isochrone units and direction, GeoJSON export. |
+| [references/reachable-areas.md](references/reachable-areas.md) | Detailed recipes and edge cases: isochrone units and direction, GeoJSON export, points away from the network. |
 
 ## Tests
 
-- [French agent scenarios](../../../tests/geopf-routing.md): 2 positive + 1 negative.
-- Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (GeoJSON export). Live,
-  opt-in with `GEOSKILLS_LIVE=1`: [test_live.py](../../../tests/test_live.py) (navigation
-  discovery) and [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (a short
-  pedestrian route and a five-minute isochrone).
+- [French agent scenarios](../../../tests/geopf-routing.md): 4 positive + 1 negative.
+- Offline: [test_enrichment.py](../../../tests/test_enrichment.py) (GeoJSON export) and
+  [test_failure_fixtures.py](../../../tests/test_failure_fixtures.py) (the RTE-03 log).
+  Live, opt-in with `GEOSKILLS_LIVE=1`: [test_live.py](../../../tests/test_live.py)
+  (navigation discovery) and
+  [test_live_enrichment.py](../../../tests/test_live_enrichment.py) (a short pedestrian
+  route, a five-minute isochrone and a point away from the network).
 
 ## Related skills
 

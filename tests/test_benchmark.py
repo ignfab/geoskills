@@ -135,8 +135,8 @@ class ConsistencyTests(unittest.TestCase):
     def test_every_scenario_is_read(self):
         positives = [s for s in self.scenarios if not s.negative]
         negatives = [s for s in self.scenarios if s.negative]
-        self.assertEqual(len(self.scenarios), 128)
-        self.assertEqual((len(positives), len(negatives)), (87, 41))
+        self.assertEqual(len(self.scenarios), 136)
+        self.assertEqual((len(positives), len(negatives)), (95, 41))
         self.assertEqual(sorted(s.id for s in positives),
                          sorted(self.runner_list("POSITIVE") + ["WFS-03"]))
         self.assertEqual(sorted(s.id for s in negatives), sorted(self.runner_list("NEGATIVE")))
@@ -516,8 +516,8 @@ class CommandTests(unittest.TestCase):
 
     def test_plan_counts_without_calling_an_agent(self):
         out = self.bench("plan", "--reps", "3")
-        self.assertIn("Scenarios: 128 (87 positive, 41 negative)", out)
-        self.assertIn("ab         174 calls", out)
+        self.assertIn("Scenarios: 136 (95 positive, 41 negative)", out)
+        self.assertIn("ab         190 calls", out)
         self.assertIn("Scenarios: 50 (25 positive, 25 negative)", self.bench("plan", "--panel"))
         self.assertEqual(self.calls(), [])
 

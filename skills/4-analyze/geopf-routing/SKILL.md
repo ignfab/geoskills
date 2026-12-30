@@ -81,6 +81,10 @@ Check response errors even after HTTP success, resource/profile/units and nonemp
 geometry. A route needs a line, positive plausible distance/duration, and endpoints near
 the requested locations. Report network snapping and large deviations. A reachable area
 needs a nonempty valid polygon/multipolygon, the requested cost, units and direction.
+A point far from any road or path still gets HTTP 200 and a small valid polygon: compare
+the area with what the cost allows, and report a far smaller one as a point off the
+network, not as a reachable area
+([how to check](references/reachable-areas.md#points-away-from-the-network)).
 Inspect extent/CRS before GeoJSON export; never relabel projected coordinates as WGS84.
 
 ## Report the result

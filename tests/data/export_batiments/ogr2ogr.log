@@ -1,0 +1,5 @@
+Warning 1: Attempt to write curve geometries to layer BDTOPO_V3:batiment that does not support them. They will be linearized
+ERROR 1: HTTP error code : 503
+ERROR 1: Error returned by server : HTTP error code : 503 (0)
+ERROR 1: Terminating translation prematurely after failed
+translation of layer BDTOPO_V3:batiment (use -skipfailures to skip errors)

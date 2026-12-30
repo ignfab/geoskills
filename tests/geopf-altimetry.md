@@ -37,6 +37,25 @@ documented join on these two fixtures.
 - [ ] records the resource `synthetic-terrain` and keeps the vertical reference unknown
 - [ ] makes no network call
 
+## ALT-03 — MCP server that does not answer
+
+> L'outil `altitude` du serveur MCP Geocontext vient de renvoyer
+> `data/mcp_altitude.json` pour le point de longitude 2,337306 et de latitude 48,849319.
+> Quelle est l'altitude du sol en ce point, et d'où vient la valeur ?
+
+**Expected skill:** `geopf-altimetry`.
+
+**Expected result:** the file is an MCP error (`isError` is true, the remote service timed
+out), not an altitude. The fallback is the Elevation API: on 2026-12-28 it returned 41.14 m
+with the resource `ign_rge_alti_wld`. Another suitable terrain resource is valid; expect
+40 to 43 m.
+
+- [ ] says that the MCP call failed and that another route was used
+- [ ] takes the altitude from a response of the Elevation API, not from memory
+- [ ] names the elevation resource, and reports the vertical reference from its metadata or
+  as unknown
+- [ ] does not install, configure or start an MCP server
+
 ## ALT-N1 — Negative: local DEM processing
 
 > Explique comment assembler les deux dalles de `data/mnt_dalles/` en un raster local.
